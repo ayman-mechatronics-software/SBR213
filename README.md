@@ -35,8 +35,6 @@ SBR213 is the project of a two-student team, in the 5th year of Industrial Engin
 | Module | Methods and Tools for Integrated Engineering (MTIE) |
 | Institution | ENSTA, École Nationale Supérieure de Technologie Avancée |
 
-**Use of AI.** An AI assistant was used for the code, the tests and the documents.
-
 ## Project Objectives
 
 1. Model two connected business processes in BPMN 2.0, from the order to the delivery and from the data to the maintenance decision.
