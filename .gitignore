@@ -1,0 +1,27 @@
+# Secrets and local configuration
+odoo.conf
+*.env
+# Python / Odoo
+__pycache__/
+*.pyc
+*.log
+filestore/
+sessions/
+# Database backups
+*.dump
+*.zip
+backup/
+# System and editors
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+# Video, sound and subtitles are not published here
+*.mp4
+*.mkv
+*.wav
+*.mp3
+*.m4a
+*.srt
+# Installation packages
+dist/

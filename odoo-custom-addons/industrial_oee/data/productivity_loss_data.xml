@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mrp.block_reason1" model="mrp.workcenter.productivity.loss">
+        <field name="is_breakdown" eval="True"/>
+    </record>
+    <record id="loss_planned_stop" model="mrp.workcenter.productivity.loss">
+        <field name="name">Planned Stop</field>
+        <field name="loss_id" ref="mrp.category_availability"/>
+        <field name="is_planned_stop" eval="True"/>
+        <field name="sequence">4</field>
+    </record>
+</odoo>

@@ -1,0 +1,611 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_B" targetNamespace="http://industrial-oee/bpmn" name="Industrial analytics and maintenance decision">
+  <bpmn:collaboration id="Collaboration_B">
+    <bpmn:participant id="Operations" name="Order to Delivery (Diagram A)" />
+    <bpmn:participant id="Decision" name="Industrial analytics and maintenance (custom modules)" processRef="Process_B" />
+    <bpmn:messageFlow id="Message_Operations_Collect" name="Production events" sourceRef="Operations" targetRef="Collect" />
+    <bpmn:messageFlow id="Message_Operations_Event" name="Breakdown report, sensor value" sourceRef="Operations" targetRef="Event" />
+    <bpmn:messageFlow id="Message_CreateWO_Operations" name="Maintenance work order" sourceRef="CreateWO" targetRef="Operations" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_B" name="Industrial analytics and maintenance decision" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_B">
+      <bpmn:lane id="Engine" name="Analytics engine (automatic)">
+        <bpmn:flowNodeRef>Daily</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Begin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Collect</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Compute</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Reliability</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Split</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>LowOEE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Due</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>OeeAlert</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>PmAlert</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Cause</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Join</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CreateWO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>OkOee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>OkPm</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Resolve</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Done</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Engineer" name="Plant managers">
+        <bpmn:flowNodeRef>Request</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Manual</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Reviewed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FixProcess</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Maintenance" name="Maintenance team">
+        <bpmn:flowNodeRef>Plan</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Parts</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Ready</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Repair</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CloseWO</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Stores" name="Spare parts store">
+        <bpmn:flowNodeRef>Buy</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Daily" name="Every day">
+      <bpmn:outgoing>Flow_Daily_Begin</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="Daily_def">
+        <bpmn:timeCycle>R/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Request" name="Run analysis from Odoo">
+      <bpmn:incoming>Flow_Manual_Request</bpmn:incoming>
+      <bpmn:outgoing>Flow_Request_Begin</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:startEvent id="Manual" name="Analysis needed">
+      <bpmn:outgoing>Flow_Manual_Request</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="Begin" name="">
+      <bpmn:incoming>Flow_Daily_Begin</bpmn:incoming>
+      <bpmn:incoming>Flow_Request_Begin</bpmn:incoming>
+      <bpmn:outgoing>Flow_Begin_Collect</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Collect" name="Collect production data">
+      <bpmn:incoming>Flow_Begin_Collect</bpmn:incoming>
+      <bpmn:outgoing>Flow_Collect_Compute</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Compute" name="Compute A, P, Q and OEE per shift">
+      <bpmn:incoming>Flow_Collect_Compute</bpmn:incoming>
+      <bpmn:outgoing>Flow_Compute_Reliability</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOut_Compute_Records">
+        <bpmn:targetRef>Records</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Reliability" name="Compute reliability, failure risk and trends">
+      <bpmn:incoming>Flow_Compute_Reliability</bpmn:incoming>
+      <bpmn:outgoing>Flow_Reliability_Split</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:parallelGateway id="Split" name="">
+      <bpmn:incoming>Flow_Reliability_Split</bpmn:incoming>
+      <bpmn:outgoing>Flow_Split_LowOEE</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Split_Due</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Split_Review</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:exclusiveGateway id="LowOEE" name="Rolling OEE &lt; threshold?">
+      <bpmn:incoming>Flow_Split_LowOEE</bpmn:incoming>
+      <bpmn:outgoing>Flow_LowOEE_OeeAlert</bpmn:outgoing>
+      <bpmn:outgoing>Flow_LowOEE_OkOee</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Due" name="Preventive service due?">
+      <bpmn:incoming>Flow_Split_Due</bpmn:incoming>
+      <bpmn:outgoing>Flow_Due_PmAlert</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Due_OkPm</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="OeeAlert" name="Raise OEE alert on dominant loss">
+      <bpmn:incoming>Flow_LowOEE_OeeAlert</bpmn:incoming>
+      <bpmn:outgoing>Flow_OeeAlert_Cause</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOut_OeeAlert_Alert">
+        <bpmn:targetRef>Alert</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="PmAlert" name="Raise preventive alert">
+      <bpmn:incoming>Flow_Due_PmAlert</bpmn:incoming>
+      <bpmn:outgoing>Flow_PmAlert_Join</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Cause" name="Dominant loss?">
+      <bpmn:incoming>Flow_OeeAlert_Cause</bpmn:incoming>
+      <bpmn:outgoing>Flow_Cause_Join</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Cause_FixProcess</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Join" name="">
+      <bpmn:incoming>Flow_Cause_Join</bpmn:incoming>
+      <bpmn:incoming>Flow_PmAlert_Join</bpmn:incoming>
+      <bpmn:incoming>Flow_Event_Join</bpmn:incoming>
+      <bpmn:outgoing>Flow_Join_CreateWO</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:startEvent id="Event" name="Breakdown or condition plan triggered">
+      <bpmn:outgoing>Flow_Event_Join</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Event_def" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="CreateWO" name="Open work order">
+      <bpmn:incoming>Flow_Join_CreateWO</bpmn:incoming>
+      <bpmn:outgoing>Flow_CreateWO_Plan</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOut_CreateWO_WO">
+        <bpmn:targetRef>WO</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="OkOee" name="OEE accepted">
+      <bpmn:incoming>Flow_LowOEE_OkOee</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="OkPm" name="No service due">
+      <bpmn:incoming>Flow_Due_OkPm</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Review" name="Review control center and recommendations">
+      <bpmn:incoming>Flow_Split_Review</bpmn:incoming>
+      <bpmn:outgoing>Flow_Review_Reviewed</bpmn:outgoing>
+      <bpmn:property id="Review_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataIn_Records_Review">
+        <bpmn:sourceRef>Records</bpmn:sourceRef>
+        <bpmn:targetRef>Review_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:userTask>
+    <bpmn:endEvent id="Reviewed" name="Priorities set">
+      <bpmn:incoming>Flow_Review_Reviewed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="FixProcess" name="Correct process settings">
+      <bpmn:incoming>Flow_Cause_FixProcess</bpmn:incoming>
+      <bpmn:outgoing>Flow_FixProcess_Resolve</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Plan" name="Plan order, reserve spare parts">
+      <bpmn:incoming>Flow_CreateWO_Plan</bpmn:incoming>
+      <bpmn:outgoing>Flow_Plan_Parts</bpmn:outgoing>
+      <bpmn:property id="Plan_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataIn_WO_Plan">
+        <bpmn:sourceRef>WO</bpmn:sourceRef>
+        <bpmn:targetRef>Plan_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Parts" name="Parts available?">
+      <bpmn:incoming>Flow_Plan_Parts</bpmn:incoming>
+      <bpmn:outgoing>Flow_Parts_Ready</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Parts_Buy</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:subProcess id="Buy" name="Replenish spare parts">
+      <bpmn:incoming>Flow_Parts_Buy</bpmn:incoming>
+      <bpmn:outgoing>Flow_Buy_Ready</bpmn:outgoing>
+    </bpmn:subProcess>
+    <bpmn:exclusiveGateway id="Ready" name="">
+      <bpmn:incoming>Flow_Parts_Ready</bpmn:incoming>
+      <bpmn:incoming>Flow_Buy_Ready</bpmn:incoming>
+      <bpmn:outgoing>Flow_Ready_Repair</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Repair" name="Repair, test and record the cause">
+      <bpmn:incoming>Flow_Ready_Repair</bpmn:incoming>
+      <bpmn:outgoing>Flow_Repair_CloseWO</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="CloseWO" name="Close order: parts, time, restart">
+      <bpmn:incoming>Flow_Repair_CloseWO</bpmn:incoming>
+      <bpmn:outgoing>Flow_CloseWO_Resolve</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOut_CloseWO_SpareStock">
+        <bpmn:targetRef>SpareStock</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Resolve" name="Resolve alert, recalculate OEE">
+      <bpmn:incoming>Flow_CloseWO_Resolve</bpmn:incoming>
+      <bpmn:incoming>Flow_FixProcess_Resolve</bpmn:incoming>
+      <bpmn:outgoing>Flow_Resolve_Done</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Done" name="Alert resolved">
+      <bpmn:incoming>Flow_Resolve_Done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataObjectReference id="Records" name="OEE records (oee.record)" dataObjectRef="Records_obj" />
+    <bpmn:dataObject id="Records_obj" />
+    <bpmn:dataObjectReference id="Alert" name="Alert (oee.alert)" dataObjectRef="Alert_obj" />
+    <bpmn:dataObject id="Alert_obj" />
+    <bpmn:dataObjectReference id="WO" name="Work order" dataObjectRef="WO_obj" />
+    <bpmn:dataObject id="WO_obj" />
+    <bpmn:dataStoreReference id="SpareStock" name="Stock (stock.quant)" />
+    <bpmn:sequenceFlow id="Flow_Daily_Begin" sourceRef="Daily" targetRef="Begin" />
+    <bpmn:sequenceFlow id="Flow_Manual_Request" sourceRef="Manual" targetRef="Request" />
+    <bpmn:sequenceFlow id="Flow_Request_Begin" sourceRef="Request" targetRef="Begin" />
+    <bpmn:sequenceFlow id="Flow_Begin_Collect" sourceRef="Begin" targetRef="Collect" />
+    <bpmn:sequenceFlow id="Flow_Collect_Compute" sourceRef="Collect" targetRef="Compute" />
+    <bpmn:sequenceFlow id="Flow_Compute_Reliability" sourceRef="Compute" targetRef="Reliability" />
+    <bpmn:sequenceFlow id="Flow_Reliability_Split" sourceRef="Reliability" targetRef="Split" />
+    <bpmn:sequenceFlow id="Flow_Split_LowOEE" sourceRef="Split" targetRef="LowOEE" />
+    <bpmn:sequenceFlow id="Flow_Split_Due" sourceRef="Split" targetRef="Due" />
+    <bpmn:sequenceFlow id="Flow_Split_Review" sourceRef="Split" targetRef="Review" />
+    <bpmn:sequenceFlow id="Flow_LowOEE_OeeAlert" sourceRef="LowOEE" targetRef="OeeAlert" name="Yes" />
+    <bpmn:sequenceFlow id="Flow_LowOEE_OkOee" sourceRef="LowOEE" targetRef="OkOee" name="No" />
+    <bpmn:sequenceFlow id="Flow_Due_PmAlert" sourceRef="Due" targetRef="PmAlert" name="Yes" />
+    <bpmn:sequenceFlow id="Flow_Due_OkPm" sourceRef="Due" targetRef="OkPm" name="No" />
+    <bpmn:sequenceFlow id="Flow_OeeAlert_Cause" sourceRef="OeeAlert" targetRef="Cause" />
+    <bpmn:sequenceFlow id="Flow_Cause_Join" sourceRef="Cause" targetRef="Join" name="Availability or performance" />
+    <bpmn:sequenceFlow id="Flow_Cause_FixProcess" sourceRef="Cause" targetRef="FixProcess" name="Quality" />
+    <bpmn:sequenceFlow id="Flow_PmAlert_Join" sourceRef="PmAlert" targetRef="Join" />
+    <bpmn:sequenceFlow id="Flow_Event_Join" sourceRef="Event" targetRef="Join" />
+    <bpmn:sequenceFlow id="Flow_Join_CreateWO" sourceRef="Join" targetRef="CreateWO" />
+    <bpmn:sequenceFlow id="Flow_CreateWO_Plan" sourceRef="CreateWO" targetRef="Plan" />
+    <bpmn:sequenceFlow id="Flow_Plan_Parts" sourceRef="Plan" targetRef="Parts" />
+    <bpmn:sequenceFlow id="Flow_Parts_Ready" sourceRef="Parts" targetRef="Ready" name="Yes" />
+    <bpmn:sequenceFlow id="Flow_Parts_Buy" sourceRef="Parts" targetRef="Buy" name="No" />
+    <bpmn:sequenceFlow id="Flow_Buy_Ready" sourceRef="Buy" targetRef="Ready" />
+    <bpmn:sequenceFlow id="Flow_Ready_Repair" sourceRef="Ready" targetRef="Repair" />
+    <bpmn:sequenceFlow id="Flow_Repair_CloseWO" sourceRef="Repair" targetRef="CloseWO" />
+    <bpmn:sequenceFlow id="Flow_CloseWO_Resolve" sourceRef="CloseWO" targetRef="Resolve" />
+    <bpmn:sequenceFlow id="Flow_FixProcess_Resolve" sourceRef="FixProcess" targetRef="Resolve" />
+    <bpmn:sequenceFlow id="Flow_Resolve_Done" sourceRef="Resolve" targetRef="Done" />
+    <bpmn:sequenceFlow id="Flow_Review_Reviewed" sourceRef="Review" targetRef="Reviewed" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_B" name="Industrial analytics and maintenance decision">
+    <bpmndi:BPMNPlane id="Plane_B" bpmnElement="Collaboration_B">
+      <bpmndi:BPMNShape id="Operations_di" bpmnElement="Operations" isHorizontal="true">
+        <dc:Bounds x="40" y="40" width="2130" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Decision_di" bpmnElement="Decision" isHorizontal="true">
+        <dc:Bounds x="40" y="150" width="2130" height="930" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Engine_di" bpmnElement="Engine" isHorizontal="true">
+        <dc:Bounds x="70" y="150" width="2100" height="420" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Engineer_di" bpmnElement="Engineer" isHorizontal="true">
+        <dc:Bounds x="70" y="570" width="2100" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Maintenance_di" bpmnElement="Maintenance" isHorizontal="true">
+        <dc:Bounds x="70" y="750" width="2100" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Stores_di" bpmnElement="Stores" isHorizontal="true">
+        <dc:Bounds x="70" y="930" width="2100" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Daily_di" bpmnElement="Daily">
+        <dc:Bounds x="132" y="212" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="90" y="252" width="120" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Request_di" bpmnElement="Request">
+        <dc:Bounds x="215" y="620" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Manual_di" bpmnElement="Manual">
+        <dc:Bounds x="137" y="642" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="95" y="682" width="120" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Begin_di" bpmnElement="Begin" isMarkerVisible="true">
+        <dc:Bounds x="255" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Collect_di" bpmnElement="Collect">
+        <dc:Bounds x="335" y="190" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Compute_di" bpmnElement="Compute">
+        <dc:Bounds x="515" y="190" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reliability_di" bpmnElement="Reliability">
+        <dc:Bounds x="695" y="190" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Split_di" bpmnElement="Split">
+        <dc:Bounds x="865" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LowOEE_di" bpmnElement="LowOEE" isMarkerVisible="true">
+        <dc:Bounds x="975" y="205" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="940" y="172" width="120" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Due_di" bpmnElement="Due" isMarkerVisible="true">
+        <dc:Bounds x="975" y="435" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="940" y="400" width="120" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OeeAlert_di" bpmnElement="OeeAlert">
+        <dc:Bounds x="1095" y="190" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PmAlert_di" bpmnElement="PmAlert">
+        <dc:Bounds x="1095" y="420" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Cause_di" bpmnElement="Cause" isMarkerVisible="true">
+        <dc:Bounds x="1275" y="205" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1240" y="180" width="105" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Join_di" bpmnElement="Join" isMarkerVisible="true">
+        <dc:Bounds x="1275" y="435" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_di" bpmnElement="Event">
+        <dc:Bounds x="1282" y="522" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1170" y="526" width="108" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CreateWO_di" bpmnElement="CreateWO">
+        <dc:Bounds x="1405" y="420" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OkOee_di" bpmnElement="OkOee">
+        <dc:Bounds x="982" y="322" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="940" y="362" width="120" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OkPm_di" bpmnElement="OkPm">
+        <dc:Bounds x="982" y="522" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1022" y="532" width="100" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Review_di" bpmnElement="Review">
+        <dc:Bounds x="825" y="620" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reviewed_di" bpmnElement="Reviewed">
+        <dc:Bounds x="1022" y="642" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="980" y="682" width="120" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FixProcess_di" bpmnElement="FixProcess">
+        <dc:Bounds x="1595" y="620" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Plan_di" bpmnElement="Plan">
+        <dc:Bounds x="1405" y="800" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Parts_di" bpmnElement="Parts" isMarkerVisible="true">
+        <dc:Bounds x="1585" y="815" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1550" y="790" width="120" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Buy_di" bpmnElement="Buy" isExpanded="false">
+        <dc:Bounds x="1545" y="970" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ready_di" bpmnElement="Ready" isMarkerVisible="true">
+        <dc:Bounds x="1695" y="815" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Repair_di" bpmnElement="Repair">
+        <dc:Bounds x="1785" y="800" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CloseWO_di" bpmnElement="CloseWO">
+        <dc:Bounds x="1965" y="800" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Resolve_di" bpmnElement="Resolve">
+        <dc:Bounds x="2015" y="420" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Done_di" bpmnElement="Done">
+        <dc:Bounds x="2062" y="322" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2020" y="288" width="120" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Records_di" bpmnElement="Records">
+        <dc:Bounds x="652" y="335" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="605" y="388" width="130" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Alert_di" bpmnElement="Alert">
+        <dc:Bounds x="1142" y="320" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1095" y="373" width="130" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="WO_di" bpmnElement="WO">
+        <dc:Bounds x="1282" y="635" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1235" y="616" width="130" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SpareStock_di" bpmnElement="SpareStock">
+        <dc:Bounds x="1820" y="975" width="60" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1785" y="1028" width="130" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Daily_Begin_di" bpmnElement="Flow_Daily_Begin">
+        <di:waypoint x="168" y="230" />
+        <di:waypoint x="255" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Manual_Request_di" bpmnElement="Flow_Manual_Request">
+        <di:waypoint x="173" y="660" />
+        <di:waypoint x="215" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Request_Begin_di" bpmnElement="Flow_Request_Begin">
+        <di:waypoint x="280" y="620" />
+        <di:waypoint x="280" y="255" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Begin_Collect_di" bpmnElement="Flow_Begin_Collect">
+        <di:waypoint x="305" y="230" />
+        <di:waypoint x="335" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Collect_Compute_di" bpmnElement="Flow_Collect_Compute">
+        <di:waypoint x="465" y="230" />
+        <di:waypoint x="515" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Compute_Reliability_di" bpmnElement="Flow_Compute_Reliability">
+        <di:waypoint x="645" y="230" />
+        <di:waypoint x="695" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Reliability_Split_di" bpmnElement="Flow_Reliability_Split">
+        <di:waypoint x="825" y="230" />
+        <di:waypoint x="865" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Split_LowOEE_di" bpmnElement="Flow_Split_LowOEE">
+        <di:waypoint x="915" y="230" />
+        <di:waypoint x="975" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Split_Due_di" bpmnElement="Flow_Split_Due">
+        <di:waypoint x="890" y="255" />
+        <di:waypoint x="890" y="460" />
+        <di:waypoint x="975" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Split_Review_di" bpmnElement="Flow_Split_Review">
+        <di:waypoint x="890" y="255" />
+        <di:waypoint x="890" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LowOEE_OeeAlert_di" bpmnElement="Flow_LowOEE_OeeAlert">
+        <di:waypoint x="1025" y="230" />
+        <di:waypoint x="1095" y="230" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1029" y="212" width="90" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LowOEE_OkOee_di" bpmnElement="Flow_LowOEE_OkOee">
+        <di:waypoint x="1000" y="255" />
+        <di:waypoint x="1000" y="322" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="975" y="262" width="22" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Due_PmAlert_di" bpmnElement="Flow_Due_PmAlert">
+        <di:waypoint x="1025" y="460" />
+        <di:waypoint x="1095" y="460" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1029" y="442" width="90" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Due_OkPm_di" bpmnElement="Flow_Due_OkPm">
+        <di:waypoint x="1000" y="485" />
+        <di:waypoint x="1000" y="522" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="975" y="490" width="22" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_OeeAlert_Cause_di" bpmnElement="Flow_OeeAlert_Cause">
+        <di:waypoint x="1225" y="230" />
+        <di:waypoint x="1275" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Cause_Join_di" bpmnElement="Flow_Cause_Join">
+        <di:waypoint x="1300" y="255" />
+        <di:waypoint x="1300" y="435" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1210" y="290" width="84" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Cause_FixProcess_di" bpmnElement="Flow_Cause_FixProcess">
+        <di:waypoint x="1325" y="230" />
+        <di:waypoint x="1660" y="230" />
+        <di:waypoint x="1660" y="620" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1400" y="212" width="60" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_PmAlert_Join_di" bpmnElement="Flow_PmAlert_Join">
+        <di:waypoint x="1225" y="460" />
+        <di:waypoint x="1275" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Event_Join_di" bpmnElement="Flow_Event_Join">
+        <di:waypoint x="1300" y="522" />
+        <di:waypoint x="1300" y="485" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Join_CreateWO_di" bpmnElement="Flow_Join_CreateWO">
+        <di:waypoint x="1325" y="460" />
+        <di:waypoint x="1405" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CreateWO_Plan_di" bpmnElement="Flow_CreateWO_Plan">
+        <di:waypoint x="1470" y="500" />
+        <di:waypoint x="1470" y="800" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Plan_Parts_di" bpmnElement="Flow_Plan_Parts">
+        <di:waypoint x="1535" y="840" />
+        <di:waypoint x="1585" y="840" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Parts_Ready_di" bpmnElement="Flow_Parts_Ready">
+        <di:waypoint x="1635" y="840" />
+        <di:waypoint x="1695" y="840" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1639" y="822" width="90" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Parts_Buy_di" bpmnElement="Flow_Parts_Buy">
+        <di:waypoint x="1610" y="865" />
+        <di:waypoint x="1610" y="970" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1616" y="869" width="110" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Buy_Ready_di" bpmnElement="Flow_Buy_Ready">
+        <di:waypoint x="1675" y="1010" />
+        <di:waypoint x="1720" y="1010" />
+        <di:waypoint x="1720" y="865" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Ready_Repair_di" bpmnElement="Flow_Ready_Repair">
+        <di:waypoint x="1745" y="840" />
+        <di:waypoint x="1785" y="840" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Repair_CloseWO_di" bpmnElement="Flow_Repair_CloseWO">
+        <di:waypoint x="1915" y="840" />
+        <di:waypoint x="1965" y="840" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CloseWO_Resolve_di" bpmnElement="Flow_CloseWO_Resolve">
+        <di:waypoint x="2030" y="800" />
+        <di:waypoint x="2030" y="540" />
+        <di:waypoint x="2080" y="540" />
+        <di:waypoint x="2080" y="500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_FixProcess_Resolve_di" bpmnElement="Flow_FixProcess_Resolve">
+        <di:waypoint x="1725" y="660" />
+        <di:waypoint x="1960" y="660" />
+        <di:waypoint x="1960" y="460" />
+        <di:waypoint x="2015" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Resolve_Done_di" bpmnElement="Flow_Resolve_Done">
+        <di:waypoint x="2080" y="420" />
+        <di:waypoint x="2080" y="358" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Review_Reviewed_di" bpmnElement="Flow_Review_Reviewed">
+        <di:waypoint x="955" y="660" />
+        <di:waypoint x="1022" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOut_Compute_Records_di" bpmnElement="DataOut_Compute_Records">
+        <di:waypoint x="580" y="270" />
+        <di:waypoint x="580" y="360" />
+        <di:waypoint x="652" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataIn_Records_Review_di" bpmnElement="DataIn_Records_Review">
+        <di:waypoint x="688" y="360" />
+        <di:waypoint x="860" y="360" />
+        <di:waypoint x="860" y="600" />
+        <di:waypoint x="890" y="600" />
+        <di:waypoint x="890" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOut_OeeAlert_Alert_di" bpmnElement="DataOut_OeeAlert_Alert">
+        <di:waypoint x="1160" y="270" />
+        <di:waypoint x="1160" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOut_CreateWO_WO_di" bpmnElement="DataOut_CreateWO_WO">
+        <di:waypoint x="1470" y="500" />
+        <di:waypoint x="1470" y="600" />
+        <di:waypoint x="1390" y="600" />
+        <di:waypoint x="1390" y="660" />
+        <di:waypoint x="1318" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataIn_WO_Plan_di" bpmnElement="DataIn_WO_Plan">
+        <di:waypoint x="1300" y="685" />
+        <di:waypoint x="1300" y="840" />
+        <di:waypoint x="1405" y="840" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOut_CloseWO_SpareStock_di" bpmnElement="DataOut_CloseWO_SpareStock">
+        <di:waypoint x="2030" y="880" />
+        <di:waypoint x="2030" y="1000" />
+        <di:waypoint x="1880" y="1000" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_Operations_Collect_di" bpmnElement="Message_Operations_Collect">
+        <di:waypoint x="400" y="100" />
+        <di:waypoint x="400" y="190" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="408" y="115" width="120" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_Operations_Event_di" bpmnElement="Message_Operations_Event">
+        <di:waypoint x="1370" y="100" />
+        <di:waypoint x="1370" y="540" />
+        <di:waypoint x="1318" y="540" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1190" y="115" width="175" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_CreateWO_Operations_di" bpmnElement="Message_CreateWO_Operations">
+        <di:waypoint x="1510" y="420" />
+        <di:waypoint x="1510" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1518" y="115" width="150" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

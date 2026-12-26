@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_plan_tree" model="ir.ui.view">
+        <field name="name">industrial.maintenance.plan.tree</field>
+        <field name="model">industrial.maintenance.plan</field>
+        <field name="arch" type="xml">
+            <tree sample="1"><field name="equipment_id"/><field name="name"/><field name="trigger" widget="badge"/><field name="next_date" widget="remaining_days"/><field name="run_hours" string="Run Hours"/><field name="last_done"/><field name="technician_id" widget="many2one_avatar_user"/></tree>
+        </field>
+    </record>
+    <record id="view_plan_form" model="ir.ui.view">
+        <field name="name">industrial.maintenance.plan.form</field>
+        <field name="model">industrial.maintenance.plan</field>
+        <field name="arch" type="xml">
+            <form>
+                <header><button name="action_generate" type="object" string="Open Work Order if Due" class="btn-primary" groups="industrial_eam.group_maintenance_manager"/></header>
+                <sheet>
+                    <div class="oe_title"><label for="name"/><h1><field name="name" placeholder="e.g. Monthly lubrication"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="equipment_id"/>
+                            <field name="trigger" widget="radio"/>
+                            <field name="interval_days" invisible="trigger != 'calendar'"/>
+                            <field name="lead_days" invisible="trigger != 'calendar'"/>
+                            <field name="interval_hours" invisible="trigger != 'run_hours'"/>
+                            <field name="point_id" invisible="trigger != 'condition'" required="trigger == 'condition'"/>
+                        </group>
+                        <group>
+                            <field name="team_id"/><field name="technician_id" widget="many2one_avatar_user"/>
+                            <field name="planned_hours" widget="float_time"/>
+                            <field name="start_date"/>
+                            <field name="last_done"/>
+                            <field name="next_date" invisible="trigger != 'calendar'"/>
+                            <field name="run_hours" invisible="trigger != 'run_hours'"/>
+                            <field name="active" widget="boolean_toggle"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Checklist"><field name="task_ids"><tree editable="bottom"><field name="sequence" widget="handle"/><field name="name"/><field name="is_mandatory"/></tree></field></page>
+                        <page string="Spare Parts"><field name="part_ids"><tree editable="bottom"><field name="product_id"/><field name="quantity"/></tree></field></page>
+                        <page string="Instructions"><field name="instruction"/></page>
+                        <page string="History"><field name="order_ids" readonly="1"><tree><field name="name"/><field name="planned_start"/><field name="finished_at"/><field name="technician_id"/><field name="state"/></tree></field></page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+    <record id="action_plan" model="ir.actions.act_window">
+        <field name="name">Maintenance Plans</field>
+        <field name="res_model">industrial.maintenance.plan</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No maintenance plan</p><p>A plan opens its work order by date, by running hours or when a measured value leaves its limits.</p></field>
+    </record>
+</odoo>

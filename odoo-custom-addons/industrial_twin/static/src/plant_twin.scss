@@ -1,0 +1,78 @@
+.o_twin {
+    .o_twin_layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; @include media-breakpoint-down(lg) { grid-template-columns: minmax(0, 1fr); } }
+    .o_twin_line { margin-bottom: 18px; }
+    .o_twin_floor {
+        display: flex; align-items: stretch; padding: 16px; border-radius: 8px; overflow-x: auto;
+        background: #e9eef3 linear-gradient(#dde5ec 1px, transparent 1px) 0 0 / 100% 28px;
+    }
+    .o_twin_machine {
+        display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; flex: 1 1 0; min-width: 190px; padding: 10px 14px 12px; text-align: left; color: inherit;
+        background: var(--ind-surface); border: 1px solid var(--ind-line); border-radius: 8px;
+        &:hover { border-color: var(--ind-brand); }
+        &.o_selected { box-shadow: 0 0 0 2px var(--ind-brand); }
+        &.o_twin_is_down { border-color: var(--ind-critical); background: #fdf3f2; }
+        &.o_twin_is_maintenance { border-color: var(--ind-warning); background: #fdf8ee; }
+    }
+    .o_twin_product { margin-top: auto; }
+    .o_twin_belt {
+        position: relative; flex: 0 0 46px; height: 14px; margin-top: 98px; border-block: 3px solid #6f8295; background: #aebccb; overflow: hidden;
+        i { position: absolute; top: 0; left: 0; width: 8px; height: 8px; border-radius: 2px; background: var(--ind-s2); }
+        i:nth-child(1) { transform: translateX(3px); } i:nth-child(2) { transform: translateX(19px); } i:nth-child(3) { transform: translateX(35px); }
+        &.o_twin_moving i { animation: twin-belt 3s linear infinite; }
+        &.o_twin_moving i:nth-child(2) { animation-delay: -1s; } &.o_twin_moving i:nth-child(3) { animation-delay: -2s; }
+    }
+    .o_twin_oee { display: flex; align-items: center; gap: 8px; font-size: .85rem; white-space: nowrap; }
+    .o_twin_track { flex: 1; height: 7px; border-radius: 4px; background: var(--ind-grid); overflow: hidden; > span { display: block; height: 100%; background: var(--ind-s1); } }
+    .o_twin_point { font-size: .85rem; }
+    .o_twin_warning, .o_twin_critical { font-weight: 600; }
+    .o_twin_warning .fa { color: var(--ind-warning); } .o_twin_critical .fa { color: var(--ind-critical); }
+    .o_twin_slider { display: block; margin-bottom: 8px; b { float: right; } input { width: 100%; accent-color: var(--ind-brand); } }
+    aside .table th { font-weight: normal; white-space: normal; padding-left: 0; color: var(--ind-text); font-size: inherit; }
+    aside .table td { padding-right: 0; }
+}
+
+// Machine drawings. Movement exists only inside .o_twin_is_running.
+.o_twin_drawing {
+    width: 100%; height: 120px; margin-bottom: 4px;
+    .d_shadow { fill: rgba(14, 30, 46, .12); }
+    .d_body { fill: #dfe7ee; stroke: #6f8295; stroke-width: 1.5; }
+    .d_base { fill: #34495d; }
+    .d_glass { fill: #1b3147; }
+    .d_metal { fill: #a9b8c6; stroke: #6f8295; }
+    .d_head, .d_arm, .d_joint { fill: #1f5fd6; }
+    .d_part { fill: #e8702a; }
+    .d_cutter { fill: #e9eef3; }
+    .d_screen { fill: #0e1e2e; stroke: #6f8295; }
+    .d_stop { fill: #c42b24; }
+    .d_jaw, .d_tool, .d_curve, .d_pipe, .d_frame, .d_link { fill: none; stroke-linecap: round; }
+    .d_jaw { stroke: #34495d; stroke-width: 3; }
+    .d_tool { stroke: #52667a; stroke-width: 4; }
+    .d_curve { stroke: #2cc4b1; stroke-width: 1.5; }
+    .d_pipe { stroke: #6f8295; stroke-width: 5; }
+    .d_frame { stroke: #6f8295; stroke-width: 6; }
+    .d_link { stroke: #5b93f5; stroke-width: 10; }
+    .d_spray, .d_spark { visibility: hidden; fill: none; stroke-width: 2; stroke-linecap: round; }
+    .d_spray { stroke: #7fb6f7; } .d_spark { stroke: #f2a600; }
+    .d_spin { transform-box: fill-box; transform-origin: center; }
+    .d_swing { transform-box: view-box; transform-origin: 47px 80px; }
+    .d_tower rect { fill: #c3ced9; stroke: #6f8295; stroke-width: .5; }
+    .d_tower rect.d_red { fill: #c42b24; } .d_tower rect.d_amber { fill: #e0a03c; } .d_tower rect.d_green { fill: #2f9e68; }
+}
+.o_twin_is_running .o_twin_drawing {
+    .d_spray, .d_spark { visibility: visible; animation: twin-blink 1s steps(2) infinite; }
+    .d_spin { animation: twin-spin 1.6s linear infinite; }
+    .d_feed { animation: twin-feed 4s ease-in-out infinite; }
+    .d_plunge { animation: twin-plunge 3s ease-in-out infinite; }
+    .d_ram { animation: twin-ram 2.4s cubic-bezier(.6, 0, .4, 1) infinite; }
+    .d_swing { animation: twin-swing 4s ease-in-out infinite; }
+    .d_pick { animation: twin-pick 3s ease-in-out infinite; }
+}
+@keyframes twin-belt { from { transform: translateX(-8px); } to { transform: translateX(48px); } }
+@keyframes twin-spin { to { transform: rotate(360deg); } }
+@keyframes twin-blink { to { opacity: .2; } }
+@keyframes twin-feed { 50% { transform: translateX(-12px); } }
+@keyframes twin-plunge { 0%, 100% { transform: translate(-8px, 0); } 50% { transform: translate(8px, 5px); } }
+@keyframes twin-ram { 0%, 100% { transform: none; } 50% { transform: translateY(14px); } }
+@keyframes twin-swing { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes twin-pick { 0%, 100% { transform: none; } 50% { transform: translateY(9px); } }
+@media (prefers-reduced-motion: reduce) { .o_twin * { animation: none !important; } }

@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_work_order_tree" model="ir.ui.view">
+        <field name="name">industrial.work.order.tree</field>
+        <field name="model">industrial.work.order</field>
+        <field name="arch" type="xml">
+            <tree decoration-danger="is_overdue" decoration-muted="state in ('done', 'cancel')" sample="1">
+                <field name="priority_level" widget="badge" decoration-danger="priority_level == '1_urgent'" decoration-warning="priority_level == '2_high'"/>
+                <field name="priority_score" optional="hide"/>
+                <field name="name"/>
+                <field name="title"/>
+                <field name="equipment_id"/>
+                <field name="criticality" optional="hide"/>
+                <field name="order_type"/>
+                <field name="technician_id" widget="many2one_avatar_user"/>
+                <field name="planned_start" optional="show"/>
+                <field name="finished_at" optional="hide"/>
+                <field name="downtime_hours" sum="Total" widget="float_time" optional="hide"/>
+                <field name="maintenance_cost" sum="Total" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="is_overdue" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-info="state == 'planned'" decoration-warning="state in ('in_progress', 'on_hold')" decoration-success="state == 'done'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_work_order_form" model="ir.ui.view">
+        <field name="name">industrial.work.order.form</field>
+        <field name="model">industrial.work.order</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_plan" type="object" string="Plan" class="btn-primary" invisible="state != 'draft'" groups="industrial_eam.group_technician"/>
+                    <button name="action_start" type="object" string="Start Work" class="btn-primary" invisible="state not in ('draft', 'planned')" groups="industrial_eam.group_technician"/>
+                    <button name="action_start" type="object" string="Resume" class="btn-primary" invisible="state != 'on_hold'" groups="industrial_eam.group_technician"/>
+                    <button name="action_done" type="object" string="Finish and Restart Machine" class="btn-primary" invisible="state != 'in_progress' or not downtime_log_id" groups="industrial_eam.group_technician"/>
+                    <button name="action_done" type="object" string="Finish" class="btn-primary" invisible="state != 'in_progress' or downtime_log_id" groups="industrial_eam.group_technician"/>
+                    <button name="action_reserve_parts" type="object" string="Reserve Parts" invisible="state in ('done', 'cancel') or parts_state in ('none', 'reserved', 'consumed')" groups="industrial_eam.group_technician"/>
+                    <button name="action_hold" type="object" string="Put on Hold" invisible="state != 'in_progress'" groups="industrial_eam.group_technician"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('draft', 'planned', 'on_hold')" confirm="Cancel this work order?" groups="industrial_eam.group_maintenance_manager"/>
+                    <button name="action_draft" type="object" string="Set to New" invisible="state not in ('planned', 'cancel')" groups="industrial_eam.group_maintenance_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,planned,in_progress,done"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not is_overdue">This work order is overdue.</div>
+                <div class="alert alert-danger mb-0" role="alert" invisible="not downtime_log_id or state in ('done', 'cancel')">The machine is stopped by this breakdown.</div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_picking" type="object" class="oe_stat_button" icon="fa-truck" string="Parts Transfer" invisible="not picking_id" groups="stock.group_stock_user"/>
+                    </div>
+                    <div class="oe_title">
+                        <span class="text-muted"><field name="name"/></span>
+                        <h1><field name="title" placeholder="e.g. Replace the spindle bearing" readonly="state in ('done', 'cancel')"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="equipment_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="line_id"/>
+                            <field name="criticality" widget="badge" decoration-danger="criticality == 'a'" decoration-warning="criticality == 'b'"/>
+                            <field name="order_type" readonly="state in ('done', 'cancel')"/>
+                            <field name="plan_id" invisible="not plan_id"/>
+                            <label for="priority_level"/>
+                            <div><field name="priority_level" class="oe_inline"/> (<field name="priority_score" class="oe_inline"/> / 100)</div>
+                        </group>
+                        <group>
+                            <field name="technician_id" widget="many2one_avatar_user" readonly="state in ('done', 'cancel')"/>
+                            <field name="team_id" readonly="state in ('done', 'cancel')"/>
+                            <field name="planned_start" readonly="state in ('done', 'cancel')"/>
+                            <field name="planned_hours" widget="float_time" readonly="state in ('done', 'cancel')"/>
+                            <field name="occurred_at" invisible="order_type == 'preventive'"/>
+                            <field name="started_at" invisible="not started_at"/>
+                            <field name="finished_at" invisible="not finished_at"/>
+                            <field name="hold_reason" invisible="state not in ('in_progress', 'on_hold')"/>
+                            <field name="is_overdue" invisible="1"/>
+                            <field name="downtime_log_id" invisible="1"/>
+                            <field name="picking_id" invisible="1"/>
+                            <field name="company_id" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Work" name="work">
+                            <field name="description" placeholder="Describe the problem or the scope of the work" readonly="state in ('done', 'cancel')"/>
+                            <field name="task_ids" readonly="state in ('done', 'cancel')">
+                                <tree editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="is_done" widget="boolean_toggle"/>
+                                    <field name="name"/>
+                                    <field name="is_mandatory"/>
+                                    <field name="note"/>
+                                </tree>
+                            </field>
+                            <separator string="Instructions" invisible="not instruction and state in ('done', 'cancel')"/>
+                            <field name="instruction" placeholder="Safety, tools and method" readonly="state in ('done', 'cancel')"/>
+                        </page>
+                        <page string="Spare Parts" name="parts">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <field name="parts_state" widget="badge" class="oe_inline" decoration-danger="parts_state == 'missing'" decoration-success="parts_state in ('available', 'reserved', 'consumed')"/>
+                                <button name="action_load_parts" type="object" string="Add Parts of this Machine" class="btn-link" invisible="state in ('done', 'cancel')" groups="industrial_eam.group_technician"/>
+                            </div>
+                            <field name="part_ids" readonly="state in ('done', 'cancel')">
+                                <tree editable="bottom" decoration-danger="not consumed and available_qty &lt; consumed_qty">
+                                    <field name="product_id" options="{'no_create': True}" readonly="reserved_qty &gt; 0 or consumed"/>
+                                    <field name="planned_qty" readonly="reserved_qty &gt; 0 or consumed"/>
+                                    <field name="available_qty"/>
+                                    <field name="reserved_qty"/>
+                                    <field name="consumed_qty" readonly="consumed"/>
+                                    <field name="consumed"/>
+                                    <field name="cost" sum="Total"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Diagnosis" name="diagnosis" invisible="order_type == 'preventive'">
+                            <group>
+                                <group>
+                                    <field name="failure_mode_id" options="{'no_create': True}" readonly="state in ('done', 'cancel')"/>
+                                    <field name="root_cause" readonly="state in ('done', 'cancel')"/>
+                                    <field name="effectiveness" invisible="not effectiveness" widget="badge" decoration-success="effectiveness == 'effective'" decoration-danger="effectiveness == 'recurrent'"/>
+                                </group>
+                                <group><field name="downtime_hours" widget="float_time" invisible="not downtime_hours"/></group>
+                            </group>
+                            <group>
+                                <field name="root_cause_note" placeholder="Why? Why? Why? ..." readonly="state in ('done', 'cancel')"/>
+                                <field name="corrective_action" placeholder="What was repaired or changed" readonly="state in ('done', 'cancel')"/>
+                            </group>
+                        </page>
+                        <page string="Labour and Cost" name="cost">
+                            <field name="labor_ids" readonly="state in ('done', 'cancel')">
+                                <tree editable="bottom">
+                                    <field name="user_id"/><field name="date_start"/><field name="date_end"/>
+                                    <field name="hours" widget="float_time" sum="Total"/><field name="hourly_cost" optional="hide"/><field name="cost" sum="Total"/>
+                                </tree>
+                            </field>
+                            <group class="mt-3">
+                                <group>
+                                    <field name="labor_cost"/><field name="parts_cost"/>
+                                    <field name="external_cost" readonly="state in ('done', 'cancel')"/><field name="maintenance_cost"/>
+                                </group>
+                                <group><field name="downtime_cost"/></group>
+                            </group>
+                        </page>
+                        <page string="Alerts" name="alerts" invisible="not alert_ids">
+                            <field name="alert_ids" readonly="1"><tree><field name="name"/><field name="title"/><field name="severity"/><field name="state"/></tree></field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="activity_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_work_order_kanban" model="ir.ui.view">
+        <field name="name">industrial.work.order.kanban</field>
+        <field name="model">industrial.work.order</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" records_draggable="false" group_create="false" group_delete="false" group_edit="false" quick_create="false" sample="1">
+                <field name="priority_level"/><field name="is_overdue"/><field name="downtime_log_id"/><field name="state"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted"><field name="name"/></span>
+                                <span t-attf-class="badge {{record.priority_level.raw_value === '1_urgent' ? 'text-bg-danger' : record.priority_level.raw_value === '2_high' ? 'text-bg-warning' : 'text-bg-light'}}"><field name="priority_level"/></span>
+                            </div>
+                            <strong><field name="title"/></strong>
+                            <div><i class="fa fa-cog" title="Equipment"/> <field name="equipment_id"/></div>
+                            <div class="d-flex justify-content-between align-items-center mt-1">
+                                <span t-attf-class="{{record.is_overdue.raw_value ? 'text-danger' : 'text-muted'}}"><field name="planned_start" widget="date"/><t t-if="record.is_overdue.raw_value"> overdue</t></span>
+                                <field name="technician_id" widget="many2one_avatar_user"/>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_work_order_calendar" model="ir.ui.view">
+        <field name="name">industrial.work.order.calendar</field>
+        <field name="model">industrial.work.order</field>
+        <field name="arch" type="xml">
+            <calendar date_start="planned_start" date_stop="planned_stop" color="technician_id" mode="month" quick_create="0" event_open_popup="true">
+                <field name="title"/><field name="equipment_id"/><field name="technician_id" filters="1"/><field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_work_order_pivot" model="ir.ui.view">
+        <field name="name">industrial.work.order.pivot</field>
+        <field name="model">industrial.work.order</field>
+        <field name="arch" type="xml">
+            <pivot sample="1">
+                <field name="equipment_id" type="row"/><field name="order_type" type="col"/>
+                <field name="maintenance_cost" type="measure"/><field name="downtime_hours" type="measure"/><field name="labor_hours" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_work_order_graph" model="ir.ui.view">
+        <field name="name">industrial.work.order.graph</field>
+        <field name="model">industrial.work.order</field>
+        <field name="arch" type="xml">
+            <graph sample="1"><field name="finished_at" interval="month"/><field name="order_type"/><field name="maintenance_cost" type="measure"/></graph>
+        </field>
+    </record>
+
+    <record id="view_work_order_search" model="ir.ui.view">
+        <field name="name">industrial.work.order.search</field>
+        <field name="model">industrial.work.order</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="title" filter_domain="['|', ('title', 'ilike', self), ('name', 'ilike', self)]"/>
+                <field name="equipment_id"/><field name="line_id"/><field name="technician_id"/><field name="failure_mode_id"/>
+                <filter name="open" string="Open" domain="[('state', 'not in', ('done', 'cancel'))]"/>
+                <filter name="mine" string="My Work Orders" domain="[('technician_id', '=', uid)]"/>
+                <filter name="unassigned" string="Not Assigned" domain="[('technician_id', '=', False)]"/>
+                <separator/>
+                <filter name="overdue" string="Overdue" domain="[('is_overdue', '=', True)]"/>
+                <filter name="urgent" string="Urgent" domain="[('priority_level', '=', '1_urgent')]"/>
+                <separator/>
+                <filter name="corrective" string="Corrective" domain="[('order_type', '=', 'corrective')]"/>
+                <filter name="preventive" string="Preventive" domain="[('order_type', '=', 'preventive')]"/>
+                <separator/>
+                <filter name="finished" date="finished_at" string="Finished On"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_equipment" string="Equipment" context="{'group_by': 'equipment_id'}"/>
+                    <filter name="group_technician" string="Technician" context="{'group_by': 'technician_id'}"/>
+                    <filter name="group_mode" string="Failure Mode" context="{'group_by': 'failure_mode_id'}"/>
+                    <filter name="group_cause" string="Root Cause" context="{'group_by': 'root_cause'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'order_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_work_order" model="ir.actions.act_window">
+        <field name="name">Work Orders</field>
+        <field name="res_model">industrial.work.order</field>
+        <field name="view_mode">kanban,tree,calendar,pivot,graph,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No work order</p><p>Work orders come from breakdowns, alerts and maintenance plans, or are created by hand.</p></field>
+    </record>
+    <record id="action_work_order_calendar" model="ir.actions.act_window">
+        <field name="name">Maintenance Planning</field>
+        <field name="res_model">industrial.work.order</field>
+        <field name="view_mode">calendar,tree,form</field>
+        <field name="domain">[('state', '!=', 'cancel')]</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No planned work</p><p>Plan a work order to see it here.</p></field>
+    </record>
+
+    <record id="view_request_form_eam" model="ir.ui.view">
+        <field name="name">maintenance.request.form.eam</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_open_work_order" type="object" string="Work Order" class="btn-primary" invisible="not equipment_id or archive" groups="industrial_eam.group_technician"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_alert_form_eam" model="ir.ui.view">
+        <field name="name">oee.alert.form.eam</field>
+        <field name="model">oee.alert</field>
+        <field name="inherit_id" ref="industrial_oee.view_oee_alert_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="work_order_id" invisible="1"/>
+                <button name="action_view_work_order" type="object" string="Open Work Order" class="btn-primary" invisible="not work_order_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

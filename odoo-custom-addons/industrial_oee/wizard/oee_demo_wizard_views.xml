@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_oee_demo_wizard_form" model="ir.ui.view">
+        <field name="name">oee.demo.wizard.form</field>
+        <field name="model">oee.demo.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p>This replays 20 working days of history through the standard Odoo workflow:</p>
+                <ul>
+                    <li>2 machines, 2 customers, 2 finished products and 1 raw material</li>
+                    <li>10 sale orders, each with its manufacturing order, scrap orders and delivery</li>
+                    <li>42 machine stops</li>
+                </ul>
+                <p class="text-warning">Use it on a test database only: these documents cannot be removed in one click.</p>
+                <footer>
+                    <button name="action_load" type="object" string="Load Scenario" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_oee_demo_wizard" model="ir.actions.act_window">
+        <field name="name">Load the Demonstration Scenario</field>
+        <field name="res_model">oee.demo.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

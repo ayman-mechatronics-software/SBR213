@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_assets" parent="industrial_oee.menu_oee_root" name="Equipment" action="action_equipment_eam" sequence="10"/>
+    <menuitem id="menu_maintenance" parent="industrial_oee.menu_oee_root" name="Maintenance" sequence="20"/>
+    <menuitem id="menu_breakdown" parent="menu_maintenance" action="action_breakdown_wizard" sequence="1" groups="group_technician,industrial_oee.group_oee_user"/>
+    <menuitem id="menu_work_orders" parent="menu_maintenance" action="action_work_order" sequence="2"/>
+    <menuitem id="menu_work_calendar" parent="menu_maintenance" action="action_work_order_calendar" name="Planning" sequence="3"/>
+    <menuitem id="menu_plans" parent="menu_maintenance" action="action_plan" sequence="4"/>
+    <menuitem id="menu_points" parent="menu_maintenance" action="action_point" sequence="5"/>
+    <menuitem id="menu_readings" parent="menu_maintenance" action="action_reading" sequence="6"/>
+    <menuitem id="menu_spares" parent="industrial_oee.menu_oee_root" name="Spare Parts" sequence="25"/>
+    <menuitem id="menu_spare_list" parent="menu_spares" name="Stock Status" action="action_spare_part" sequence="1"/>
+    <menuitem id="menu_spare_reorder" parent="menu_spares" name="Replenishment" action="action_spare_reorder" sequence="2" groups="stock.group_stock_manager"/>
+    <menuitem id="menu_spare_consumption" parent="menu_spares" action="action_spare_consumption" sequence="3"/>
+    <menuitem id="menu_failure_modes" parent="industrial_oee.menu_oee_config" action="action_failure_mode" sequence="10" groups="group_maintenance_manager"/>
+</odoo>

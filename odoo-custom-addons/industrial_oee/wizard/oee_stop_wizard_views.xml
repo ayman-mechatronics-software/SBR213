@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_oee_stop_wizard_form" model="ir.ui.view">
+        <field name="name">oee.stop.wizard.form</field>
+        <field name="model">oee.stop.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <group>
+                        <field name="workcenter_id" options="{'no_create': True}"/>
+                        <field name="loss_id" options="{'no_create': True}"/>
+                    </group>
+                    <group>
+                        <field name="date_start"/>
+                        <field name="minutes"/>
+                    </group>
+                </group>
+                <group><field name="description"/></group>
+                <footer>
+                    <button name="action_declare" type="object" string="Record Stop" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_oee_stop_wizard" model="ir.actions.act_window">
+        <field name="name">Declare a Machine Stop</field>
+        <field name="res_model">oee.stop.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

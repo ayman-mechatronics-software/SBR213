@@ -1,0 +1,22 @@
+{
+    'name': 'SBR213 Maintenance',
+    'version': '17.0.1.1.0',
+    'category': 'Manufacturing/Maintenance',
+    'summary': 'Asset register, work orders, maintenance plans, condition monitoring and spare parts',
+    'author': 'SBR213 - Industrial Engineering & Mechatronics student project',
+    'license': 'LGPL-3',
+    'depends': ['industrial_oee', 'maintenance', 'stock'],
+    'data': [
+        'security/eam_security.xml',
+        'security/ir.model.access.csv',
+        'data/eam_data.xml',
+        'wizard/breakdown_views.xml',
+        'views/work_order_views.xml',
+        'views/plan_views.xml',
+        'views/measurement_views.xml',
+        'views/spare_part_views.xml',
+        'views/equipment_views.xml',
+        'views/menus.xml',
+    ],
+    'installable': True,
+}

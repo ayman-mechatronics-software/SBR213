@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="industrial_control.MachinePage">
+        <div class="o_industrial o_action">
+            <div class="o_ind_crumbs"><button type="button" t-on-click="() => this.openAction('industrial_control.action_control_center', { clearBreadcrumbs: true })">Control Center</button> / <t t-out="state.data ? state.data.machine.line : 'Machine'"/></div>
+            <div t-if="state.error" class="alert alert-danger" role="alert" t-out="state.error"/>
+            <t t-if="state.data">
+                <t t-set="data" t-value="state.data"/><t t-set="row" t-value="state.data.machine"/>
+                <header class="o_ind_toolbar">
+                    <h1 t-out="row.name"/><t t-call="industrial_control.State"/><t t-if="data.demo" t-call="industrial_oee.Simulated"/>
+                    <div class="o_ind_right">
+                        <div class="btn-group" role="group" aria-label="Period"><button t-foreach="periods" t-as="days" t-key="days" type="button" t-attf-class="btn {{days === state.days ? 'btn-primary' : 'btn-secondary'}}" t-on-click="() => this.setPeriod(days)"><t t-out="days"/> days</button></div>
+                        <button type="button" class="btn btn-secondary" t-on-click="() => this.openRecord('maintenance.equipment', row.id)">Full record</button>
+                        <button t-if="data.can_report and row.state !== 'down' and row.state !== 'maintenance'" type="button" class="btn btn-danger" t-on-click="report">Report a breakdown</button>
+                    </div>
+                </header>
+                <p class="o_ind_muted"><t t-out="row.code"/> · class <t t-out="row.criticality"/> · <t t-out="data.identity.manufacturer"/> <t t-out="data.identity.model"/><t t-if="data.identity.serial"> · serial <t t-out="data.identity.serial"/></t><t t-if="data.identity.installed"> · installed <t t-out="data.identity.installed"/>, <t t-out="num(data.identity.age, 1)"/> years old</t></p>
+
+                <div class="o_ind_hero">
+                    <div class="o_ind_card o_ind_hero_oee">
+                        <RingGauge oee="row.oee" factors="[row.availability, row.performance, row.quality]" size="176"/>
+                        <span class="o_ind_factors">
+                            <span><i class="o_ind_dot" style="background: var(--ind-s2)"/>Availability <b t-out="pct(row.availability)"/></span>
+                            <span><i class="o_ind_dot" style="background: var(--ind-s3)"/>Performance <b t-out="pct(row.performance)"/></span>
+                            <span><i class="o_ind_dot" style="background: var(--ind-s4)"/>Quality <b t-out="pct(row.quality)"/></span>
+                            <span t-attf-class="o_ind_state o_ind_{{level(row)}}"><i t-attf-class="fa {{level(row) === 'good' ? 'fa-check-circle' : 'fa-exclamation-triangle'}}"/>Target <t t-out="pct(row.target, 0)"/></span>
+                        </span>
+                    </div>
+                    <section class="o_ind_tiles"><div t-foreach="tiles" t-as="tile" t-key="tile.label" t-attf-class="o_ind_card {{tile.bad ? 'o_ind_bad' : ''}}"><div class="o_ind_label" t-out="tile.label"/><div class="o_ind_value" t-out="tile.value"/><div class="o_ind_muted" t-out="tile.note"/></div></section>
+                </div>
+
+                <section class="o_ind_grid">
+                    <div class="o_ind_card o_ind_full"><h2>Last 24 hours <span class="o_ind_muted" t-if="data.production">now producing <t t-out="data.production.name"/>, <t t-out="data.production.product"/> (<t t-out="data.production.operation"/>)</span></h2>
+                        <StatusStrip segments="data.timeline"/><t t-call="industrial_control.StripLegend"/></div>
+                    <div class="o_ind_card o_ind_wide"><h2>OEE and its factors</h2><IndustrialChart t-if="data.trend.length" build="(css) => this.trendChart(css)" data="data" label="'Trend of OEE'"/><p t-else="" class="o_ind_muted">No production in this period.</p></div>
+                    <div class="o_ind_card"><h2>Time losses</h2><IndustrialChart t-if="data.losses.length" build="paretoChart('losses', hours)" data="data" label="'Pareto of time losses'"/><p t-else="" class="o_ind_muted">No loss in this period.</p></div>
+                    <div t-foreach="data.points" t-as="point" t-key="point.id" class="o_ind_card o_ind_wide"><h2><t t-out="point.name"/> <span class="o_ind_muted"><t t-if="point.measured">last value <t t-out="num(point.value, 1)"/> <t t-out="point.unit"/><t t-if="point.simulated">, simulated</t></t><t t-else="">no reading yet</t></span></h2>
+                        <IndustrialChart t-if="point.series.length > 1" build="pointChart(point)" data="data" label="point.name"/><p t-else="" class="o_ind_muted">At least two days of readings are needed to draw a trend.</p></div>
+                    <div class="o_ind_card"><h2>Active alerts</h2><p t-if="!data.alerts.length" class="o_ind_muted">No active alert on this machine.</p>
+                        <button t-foreach="data.alerts" t-as="alert" t-key="alert.id" type="button" class="o_ind_item" t-on-click="() => this.openRecord('oee.alert', alert.id)"><i t-attf-class="fa fa-exclamation-triangle {{alert.severity === '1_critical' ? 'text-danger' : 'text-warning'}}"/><span><b t-out="alert.title"/><span class="o_ind_muted"><t t-out="alert.severity === '1_critical' ? 'Critical' : 'Warning'"/> · <t t-out="alert.date"/></span></span></button></div>
+                    <div class="o_ind_card o_ind_wide"><h2>Work orders</h2><p t-if="!data.orders.length" class="o_ind_muted">No work order yet.</p>
+                        <div t-else="" class="table-responsive"><table class="table table-hover"><thead><tr><th>Order</th><th>Work</th><th>Date</th><th>Status</th><th class="o_ind_n">Downtime</th><th class="o_ind_n">Cost</th></tr></thead><tbody><tr t-foreach="data.orders" t-as="order" t-key="order.id" role="button" t-on-click="() => this.openRecord('industrial.work.order', order.id)"><td t-out="order.name"/><td><t t-out="order.title"/><div class="o_ind_muted"><t t-out="order.kind"/><t t-if="order.technician"> · <t t-out="order.technician"/></t></div></td><td class="text-nowrap" t-out="order.date"/><td class="text-nowrap"><t t-out="order.state_label"/><t t-if="order.overdue"> <span class="o_ind_state o_ind_warning"><i class="fa fa-clock-o"/>overdue</span></t></td><td class="o_ind_n" t-out="order.downtime ? num(order.downtime, 1) + ' h' : '-'"/><td class="o_ind_n" t-out="order.state === 'done' ? money(order.cost) : '-'"/></tr></tbody></table></div></div>
+                    <div class="o_ind_card"><h2>Maintenance plans</h2><p t-if="!data.plans.length" class="o_ind_muted">No plan.</p>
+                        <button t-foreach="data.plans" t-as="plan" t-key="plan.id" type="button" class="o_ind_item" t-on-click="() => this.openRecord('industrial.maintenance.plan', plan.id)"><i class="fa fa-calendar-check-o"/><span><b t-out="plan.name"/><span class="o_ind_muted"><t t-out="triggers[plan.trigger]"/>: <t t-if="plan.trigger === 'calendar'">next on <t t-out="plan.next"/></t><t t-elif="plan.trigger === 'run_hours'"><t t-out="num(plan.hours)"/> of <t t-out="num(plan.interval)"/> h</t><t t-else="" t-out="plan.point"/></span></span></button>
+                        <h2 class="mt-4">Spare parts</h2><p t-if="!data.parts.length" class="o_ind_muted">No part listed.</p>
+                        <table t-else="" class="table"><tbody><tr t-foreach="data.parts" t-as="part" t-key="part.id"><td><t t-out="part.name"/><div class="o_ind_muted" t-out="part.position"/></td><td class="o_ind_n"><span t-attf-class="o_ind_state {{part.state === 'ok' ? 'o_ind_good' : 'o_ind_critical'}}"><i t-attf-class="fa {{part.state === 'ok' ? 'fa-check-circle' : 'fa-exclamation-triangle'}}"/><t t-out="num(part.free)"/> / min <t t-out="num(part.min)"/></span></td></tr></tbody></table></div>
+                </section>
+            </t>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,5 @@
+.o_industrial .o_ind_kpi8 { @include media-breakpoint-up(lg) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.o_industrial .o_ind_figures {
+    white-space: nowrap;
+    th:nth-child(n+3), td:nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; }
+}

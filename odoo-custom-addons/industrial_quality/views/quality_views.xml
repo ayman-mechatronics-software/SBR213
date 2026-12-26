@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_defect_type_tree" model="ir.ui.view"><field name="name">industrial.defect.type.tree</field><field name="model">industrial.defect.type</field>
+        <field name="arch" type="xml"><tree editable="bottom"><field name="code"/><field name="name"/><field name="severity"/></tree></field></record>
+    <record id="action_defect_type" model="ir.actions.act_window"><field name="name">Defect Types</field><field name="res_model">industrial.defect.type</field><field name="view_mode">tree</field></record>
+
+    <record id="view_quality_point_tree" model="ir.ui.view"><field name="name">industrial.quality.point.tree</field><field name="model">industrial.quality.point</field>
+        <field name="arch" type="xml"><tree sample="1"><field name="product_id"/><field name="name"/><field name="check_type"/><field name="workcenter_id"/><field name="target" invisible="check_type != 'measure'"/><field name="tolerance_min" invisible="check_type != 'measure'"/><field name="tolerance_max" invisible="check_type != 'measure'"/><field name="unit"/><field name="cpk" invisible="not cpk"/><field name="is_blocking"/></tree></field></record>
+    <record id="view_quality_point_form" model="ir.ui.view"><field name="name">industrial.quality.point.form</field><field name="model">industrial.quality.point</field>
+        <field name="arch" type="xml"><form><sheet>
+            <div class="oe_title"><label for="name"/><h1><field name="name" placeholder="e.g. Bore diameter"/></h1></div>
+            <group>
+                <group><field name="product_id"/><field name="workcenter_id"/><field name="check_type" widget="radio"/><field name="sample_size"/><field name="is_blocking"/><field name="active" widget="boolean_toggle"/><field name="company_id" invisible="1"/></group>
+                <group invisible="check_type != 'measure'"><field name="unit"/><field name="target"/><field name="tolerance_min"/><field name="tolerance_max"/>
+                    <field name="value_count"/><field name="process_mean" invisible="not value_count"/><field name="cpk" invisible="not cpk"/>
+                    <div colspan="2" class="text-muted" invisible="cpk">The capability (Cpk) is shown from 25 measures.</div></group>
+            </group>
+            <group><field name="instruction"/></group>
+        </sheet><div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div></form></field></record>
+    <record id="action_quality_point" model="ir.actions.act_window"><field name="name">Control Points</field><field name="res_model">industrial.quality.point</field><field name="view_mode">tree,form</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No control point</p><p>A control point creates one inspection per manufacturing order of its product.</p></field></record>
+
+    <record id="view_inspection_tree" model="ir.ui.view"><field name="name">industrial.quality.inspection.tree</field><field name="model">industrial.quality.inspection</field>
+        <field name="arch" type="xml"><tree sample="1"><field name="name"/><field name="production_id"/><field name="product_id"/><field name="point_id"/><field name="workcenter_id" optional="hide"/><field name="date"/><field name="user_id" widget="many2one_avatar_user"/><field name="check_type" column_invisible="1"/><field name="measure" invisible="check_type != 'measure'"/><field name="inspected_qty" sum="Total"/><field name="rejected_qty" sum="Total"/><field name="state" widget="badge" width="90px" decoration-success="state == 'pass'" decoration-danger="state == 'fail'"/></tree></field></record>
+    <record id="view_inspection_form" model="ir.ui.view"><field name="name">industrial.quality.inspection.form</field><field name="model">industrial.quality.inspection</field>
+        <field name="arch" type="xml"><form>
+            <header><button name="action_validate" type="object" string="Record Result" class="btn-primary" invisible="state != 'todo'" groups="industrial_oee.group_oee_user,industrial_quality.group_quality_manager"/>
+                <button name="action_view_nonconformity" type="object" string="Open Non-conformity" class="btn-primary" invisible="not nonconformity_id"/>
+                <field name="state" widget="statusbar" statusbar_visible="todo,pass"/></header>
+            <sheet><div class="oe_title"><h1><field name="name"/></h1></div>
+                <group>
+                    <group><field name="point_id" readonly="state != 'todo'"/><field name="product_id"/><field name="production_id" readonly="state != 'todo'"/><field name="workcenter_id"/><field name="date" invisible="not date"/><field name="user_id" invisible="not user_id"/><field name="nonconformity_id" invisible="1"/><field name="check_type" invisible="1"/><field name="company_id" invisible="1"/></group>
+                    <group>
+                        <label for="tolerance_min" string="Tolerance" invisible="check_type != 'measure'"/>
+                        <div invisible="check_type != 'measure'"><field name="tolerance_min" class="oe_inline"/> to <field name="tolerance_max" class="oe_inline"/> <field name="unit" class="oe_inline"/></div>
+                        <field name="measure" invisible="check_type != 'measure'" readonly="state != 'todo'"/>
+                        <field name="inspected_qty" readonly="state != 'todo'"/><field name="rejected_qty" readonly="state != 'todo'"/>
+                        <field name="defect_type_id" readonly="state != 'todo'"/><field name="note"/></group>
+                </group>
+                <group invisible="not instruction"><field name="instruction"/></group>
+            </sheet><div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div></form></field></record>
+    <record id="view_inspection_graph" model="ir.ui.view"><field name="name">industrial.quality.inspection.graph</field><field name="model">industrial.quality.inspection</field>
+        <field name="arch" type="xml"><graph sample="1"><field name="date" interval="week"/><field name="rejected_qty" type="measure"/></graph></field></record>
+    <record id="view_inspection_search" model="ir.ui.view"><field name="name">industrial.quality.inspection.search</field><field name="model">industrial.quality.inspection</field>
+        <field name="arch" type="xml"><search><field name="name"/><field name="production_id"/><field name="product_id"/><field name="point_id"/>
+            <filter name="todo" string="To Do" domain="[('state', '=', 'todo')]"/><filter name="fail" string="Failed" domain="[('state', '=', 'fail')]"/><separator/><filter name="date" date="date"/>
+            <group><filter name="group_point" string="Control Point" context="{'group_by': 'point_id'}"/><filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/><filter name="group_workcenter" string="Work Center" context="{'group_by': 'workcenter_id'}"/><filter name="group_state" string="Result" context="{'group_by': 'state'}"/></group></search></field></record>
+    <record id="action_inspection" model="ir.actions.act_window"><field name="name">Inspections</field><field name="res_model">industrial.quality.inspection</field><field name="view_mode">tree,form,graph</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No inspection</p><p>Inspections are created when a manufacturing order with a control point is confirmed.</p></field></record>
+
+    <record id="view_nonconformity_tree" model="ir.ui.view"><field name="name">industrial.nonconformity.tree</field><field name="model">industrial.nonconformity</field>
+        <field name="arch" type="xml"><tree sample="1"><field name="name"/><field name="date"/><field name="product_id"/><field name="workcenter_id"/><field name="defect_type_id"/><field name="severity" widget="badge" decoration-danger="severity == 'critical'" decoration-warning="severity == 'major'"/><field name="quantity" sum="Total"/><field name="disposition"/><field name="cost" sum="Total" optional="show"/><field name="currency_id" column_invisible="1"/><field name="user_id" widget="many2one_avatar_user"/><field name="state" widget="badge" decoration-success="state == 'done'" decoration-warning="state == 'action'"/></tree></field></record>
+    <record id="view_nonconformity_form" model="ir.ui.view"><field name="name">industrial.nonconformity.form</field><field name="model">industrial.nonconformity</field>
+        <field name="arch" type="xml"><form>
+            <header><button name="action_apply_disposition" type="object" string="Apply Decision" class="btn-primary" invisible="disposition_done or not disposition" groups="industrial_quality.group_quality_manager"/>
+                <button name="action_close" type="object" string="Close" class="btn-primary" invisible="state != 'action'" groups="industrial_quality.group_quality_manager"/>
+                <field name="state" widget="statusbar"/></header>
+            <sheet><div class="oe_title"><h1><field name="name"/></h1></div>
+                <group>
+                    <group><field name="product_id" readonly="disposition_done"/><field name="production_id" readonly="disposition_done"/><field name="workorder_id" readonly="disposition_done"/><field name="workcenter_id" readonly="disposition_done"/><field name="date"/></group>
+                    <group><field name="defect_type_id" readonly="state == 'done'"/><field name="severity"/><field name="quantity" readonly="disposition_done"/><field name="disposition" widget="radio" readonly="disposition_done"/><field name="cost" invisible="not cost"/><field name="user_id"/><field name="disposition_done" invisible="1"/><field name="company_id" invisible="1"/><field name="currency_id" invisible="1"/></group>
+                </group>
+                <group><field name="description"/><field name="root_cause" readonly="state == 'done'" placeholder="Why did the defect occur, and why was it not detected earlier?"/></group>
+                <separator string="Corrective Actions"/>
+                <field name="action_ids" readonly="state == 'done'"><tree editable="bottom" decoration-success="state == 'done'"><field name="name"/><field name="user_id"/><field name="date_deadline"/><field name="date_done"/><field name="state" widget="badge"/><button name="action_complete" type="object" string="Complete" icon="fa-check" invisible="state == 'done'" groups="industrial_quality.group_quality_manager"/></tree></field>
+            </sheet><div class="oe_chatter"><field name="message_follower_ids"/><field name="activity_ids"/><field name="message_ids"/></div></form></field></record>
+    <record id="view_nonconformity_pivot" model="ir.ui.view"><field name="name">industrial.nonconformity.pivot</field><field name="model">industrial.nonconformity</field>
+        <field name="arch" type="xml"><pivot sample="1"><field name="defect_type_id" type="row"/><field name="workcenter_id" type="col"/><field name="quantity" type="measure"/><field name="cost" type="measure"/></pivot></field></record>
+    <record id="view_nonconformity_search" model="ir.ui.view"><field name="name">industrial.nonconformity.search</field><field name="model">industrial.nonconformity</field>
+        <field name="arch" type="xml"><search><field name="name"/><field name="product_id"/><field name="defect_type_id"/><field name="workcenter_id"/>
+            <filter name="open" string="Not Closed" domain="[('state', '!=', 'done')]"/><filter name="critical" string="Critical" domain="[('severity', '=', 'critical')]"/><separator/><filter name="date" date="date"/>
+            <group><filter name="group_defect" string="Defect" context="{'group_by': 'defect_type_id'}"/><filter name="group_workcenter" string="Work Center" context="{'group_by': 'workcenter_id'}"/><filter name="group_state" string="Status" context="{'group_by': 'state'}"/></group></search></field></record>
+    <record id="action_nonconformity" model="ir.actions.act_window"><field name="name">Non-conformities</field><field name="res_model">industrial.nonconformity</field><field name="view_mode">tree,form,pivot</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No non-conformity</p><p>A failed inspection opens one. It can also be created by hand.</p></field></record>
+
+    <record id="view_production_form_quality" model="ir.ui.view"><field name="name">mrp.production.form.quality</field><field name="model">mrp.production</field><field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml"><xpath expr="//div[@name='button_box']" position="inside"><field name="inspection_ids" invisible="1"/><button name="action_view_inspections" type="object" class="oe_stat_button" icon="fa-check-square-o" invisible="not inspection_ids"><field name="inspection_todo_count" string="Inspections To Do" widget="statinfo"/></button></xpath></field></record>
+    <record id="view_scrap_form_quality" model="ir.ui.view"><field name="name">stock.scrap.form.quality</field><field name="model">stock.scrap</field><field name="inherit_id" ref="stock.stock_scrap_form_view"/>
+        <field name="arch" type="xml"><field name="origin" position="before"><field name="defect_type_id" readonly="state == 'done'"/></field></field></record>
+    <record id="view_scrap_form2_quality" model="ir.ui.view"><field name="name">stock.scrap.form2.quality</field><field name="model">stock.scrap</field><field name="inherit_id" ref="stock.stock_scrap_form_view2"/>
+        <field name="arch" type="xml"><field name="product_id" position="after"><field name="defect_type_id"/></field></field></record>
+</odoo>

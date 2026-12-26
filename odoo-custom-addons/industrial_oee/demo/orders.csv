@@ -1,0 +1,11 @@
+order,start_day,customer,product,ordered_qty,press_rejects,cnc_rejects
+1,0,atlas,flange,230,2,3
+2,2,meca,bracket,330,3,5
+3,4,atlas,flange,225,2,4
+4,6,atlas,bracket,335,2,4
+5,8,meca,flange,215,3,6
+6,10,atlas,bracket,310,4,7
+7,12,meca,flange,205,3,6
+8,14,atlas,bracket,295,4,9
+9,16,meca,flange,170,4,10
+10,18,atlas,bracket,235,5,14

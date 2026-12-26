@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_plant_twin" model="ir.actions.client"><field name="name">Plant View</field><field name="tag">industrial_twin.plant</field></record>
+    <menuitem id="menu_plant_twin" parent="industrial_oee.menu_oee_root" action="action_plant_twin" sequence="5"/>
+    <record id="view_equipment_form_twin" model="ir.ui.view">
+        <field name="name">maintenance.equipment.form.twin</field><field name="model">maintenance.equipment</field><field name="inherit_id" ref="industrial_eam.view_equipment_form_eam"/>
+        <field name="arch" type="xml"><field name="line_id" position="after"><field name="flow_sequence" invisible="not line_id"/><field name="drawing" invisible="not line_id"/></field></field>
+    </record>
+</odoo>

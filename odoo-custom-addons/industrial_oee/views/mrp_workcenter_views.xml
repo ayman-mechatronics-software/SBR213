@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_workcenter_view_inherit_oee" model="ir.ui.view">
+        <field name="name">mrp.workcenter.form.oee</field>
+        <field name="model">mrp.workcenter</field>
+        <field name="inherit_id" ref="mrp.mrp_workcenter_view"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_oee_records" type="object" class="oe_stat_button" icon="fa-tachometer">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value"><field name="rolling_oee" nolabel="1"/>%</span>
+                        <span class="o_stat_text">A x P x Q</span>
+                    </div>
+                </button>
+                <button name="action_view_oee_alerts" type="object" class="oe_stat_button" icon="fa-bell">
+                    <field name="open_alert_count" widget="statinfo" string="Alerts"/>
+                </button>
+            </div>
+            <field name="resource_calendar_id" position="before">
+                <field name="line_id"/>
+            </field>
+            <notebook position="inside">
+                <page string="OEE &amp; Reliability" name="oee">
+                    <group>
+                        <group string="Alert Rules">
+                            <label for="oee_alert_threshold"/>
+                            <div class="o_row"><field name="oee_alert_threshold" class="oe_inline"/> %</div>
+                            <field name="oee_window_days"/>
+                            <label for="reliability_target"/>
+                            <div class="o_row"><field name="reliability_target" class="oe_inline"/> %</div>
+                            <field name="reliability_window_days"/>
+                            <field name="auto_maintenance_request"/>
+                        </group>
+                        <group string="Current Indicators">
+                            <field name="oee_status" widget="badge" decoration-success="oee_status == 'good'" decoration-warning="oee_status == 'warning'" decoration-danger="oee_status == 'critical'"/>
+                            <field name="failure_count"/>
+                            <field name="mtbf_hours"/>
+                            <field name="mttr_hours"/>
+                            <field name="pm_interval_hours"/>
+                            <field name="hours_since_maintenance"/>
+                        </group>
+                    </group>
+                    <separator string="Equipment"/>
+                    <field name="equipment_ids" readonly="1">
+                        <tree>
+                            <field name="name"/>
+                            <field name="serial_no"/>
+                            <field name="category_id"/>
+                            <field name="maintenance_open_count" string="Open Requests"/>
+                        </tree>
+                    </field>
+                </page>
+            </notebook>
+        </field>
+    </record>
+
+    <record id="oee_loss_tree_view_inherit_oee" model="ir.ui.view">
+        <field name="name">mrp.workcenter.productivity.loss.tree.oee</field>
+        <field name="model">mrp.workcenter.productivity.loss</field>
+        <field name="inherit_id" ref="mrp.oee_loss_tree_view"/>
+        <field name="arch" type="xml">
+            <field name="loss_type" position="after">
+                <field name="is_breakdown"/>
+                <field name="is_planned_stop"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="oee_loss_form_view_inherit_oee" model="ir.ui.view">
+        <field name="name">mrp.workcenter.productivity.loss.form.oee</field>
+        <field name="model">mrp.workcenter.productivity.loss</field>
+        <field name="inherit_id" ref="mrp.oee_loss_form_view"/>
+        <field name="arch" type="xml">
+            <field name="loss_id" position="after">
+                <field name="is_breakdown"/>
+                <field name="is_planned_stop"/>
+            </field>
+        </field>
+    </record>
+</odoo>

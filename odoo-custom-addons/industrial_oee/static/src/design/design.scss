@@ -1,0 +1,130 @@
+// SBR213 design system: tokens, components and application theme.
+// Everything is scoped to .o_industrial (our pages) or body.o_sbr213 (our application).
+.o_industrial, body.o_sbr213 {
+    --ind-ink: #0e1e2e;
+    --ind-ink-2: #1b3147;
+    --ind-brand: #1f5fd6;
+    --ind-brand-dark: #184cad;
+    --ind-brand-soft: #e8effc;
+    --ind-s0: #c3ced9;
+    --ind-s1: #1f5fd6;
+    --ind-s2: #e8702a;
+    --ind-s3: #0e9f8e;
+    --ind-s4: #8a4fd0;
+    --ind-text: #0e1e2e;
+    --ind-muted: #52667a;
+    --ind-grid: #e4eaf0;
+    --ind-line: #d5dee7;
+    --ind-page: #f2f5f8;
+    --ind-surface: #ffffff;
+    --ind-good: #1b7f4f;
+    --ind-warning: #b26a00;
+    --ind-critical: #c42b24;
+    --ind-idle: #7b8ea1;
+    --ind-radius: 10px;
+    --ind-shadow: 0 1px 2px rgba(14, 30, 46, .06), 0 1px 6px rgba(14, 30, 46, .04);
+}
+
+// -- Pages -----------------------------------------------------------------
+.o_industrial {
+    height: 100%;
+    &.o_action { overflow: auto; }
+    padding: 20px 24px;
+    background: var(--ind-page);
+    color: var(--ind-text);
+
+    h1 { font-size: 1.45rem; font-weight: 650; letter-spacing: -.01em; margin: 0; }
+    h2 { font-size: .95rem; font-weight: 650; margin: 0 0 14px; }
+    h3 { font-size: .95rem; font-weight: 650; margin: 0; }
+    h2 a { float: right; font-size: .82rem; font-weight: 500; }
+    a { color: var(--ind-brand); }
+    button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--ind-s1); outline-offset: 2px; }
+    .o_ind_muted { color: var(--ind-muted); font-size: .8rem; font-weight: normal; }
+    .o_ind_simulated {
+        display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 20px; white-space: nowrap;
+        border: 1px solid #b89ae0; background: #f3ecfc; color: #552b8c; font-size: .78rem; font-weight: 600;
+    }
+
+    .o_ind_toolbar {
+        display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px;
+        .form-select { width: auto; }
+        .o_ind_dates { display: flex; gap: 6px; .form-control { width: 140px; } }
+        .o_ind_right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+    }
+    .o_ind_crumbs { font-size: .82rem; color: var(--ind-muted); margin-bottom: 4px; button { background: none; border: 0; padding: 0; color: var(--ind-brand); } }
+    .o_ind_tabs {
+        display: flex; flex: none; gap: 4px; overflow-x: auto; margin-bottom: 18px; border-bottom: 1px solid var(--ind-line);
+        button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 9px 14px; white-space: nowrap; color: var(--ind-muted); .fa { margin-right: 7px; } }
+        button:hover { color: var(--ind-text); }
+        button.active { border-color: var(--ind-brand); color: var(--ind-brand); font-weight: 600; }
+    }
+    .o_ind_card { background: var(--ind-surface); border: 1px solid var(--ind-line); border-radius: var(--ind-radius); box-shadow: var(--ind-shadow); padding: 18px; min-width: 0; }
+    .o_ind_empty { text-align: center; padding: 70px 16px; }
+    .o_ind_tiles {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 18px;
+        .o_ind_card { position: relative; display: flex; flex-direction: column; justify-content: flex-start; text-align: left; color: inherit; padding: 14px 16px; overflow: hidden; }
+        button.o_ind_card:not(:disabled):hover { border-color: var(--ind-brand); }
+        .o_ind_label { font-size: .82rem; color: var(--ind-muted); font-weight: 500; }
+        .o_ind_value { font-size: 1.65rem; font-weight: 650; letter-spacing: -.01em; line-height: 1.35; }
+        .o_ind_bad .o_ind_muted { color: var(--ind-critical); font-weight: 600; }
+        .o_ind_spark { margin-top: auto; }
+    }
+    .o_ind_spark { display: block; width: 100%; height: 26px; padding-top: 6px; polyline { fill: none; stroke: var(--ind-s1); stroke-width: 1.5; vector-effect: non-scaling-stroke; } }
+    .o_ind_grid {
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px;
+        .o_ind_wide { grid-column: span 2; }
+        .o_ind_full { grid-column: 1 / -1; }
+        @include media-breakpoint-down(lg) { grid-template-columns: minmax(0, 1fr); .o_ind_wide { grid-column: auto; } }
+    }
+    .o_ind_chart { position: relative; height: 280px; }
+    .o_ind_ring { display: block; flex: none; }
+    .o_ind_ring_value { font-size: 34px; font-weight: 650; fill: var(--ind-text); letter-spacing: -.02em; }
+    .o_ind_ring_unit { font-size: 11px; fill: var(--ind-muted); }
+    .o_ind_item {
+        display: flex; gap: 10px; width: 100%; padding: 10px 0; text-align: left; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--ind-grid);
+        &:last-child { border-bottom: 0; }
+        .fa { margin-top: 3px; } b { display: block; font-weight: 600; } &:hover b { color: var(--ind-brand); }
+    }
+    .o_ind_step {
+        margin-bottom: 14px;
+        b { float: right; }
+        .o_ind_track { height: 12px; margin-top: 4px; border-radius: 4px; background: var(--ind-grid); }
+        .o_ind_track > div { height: 100%; border-radius: 4px; background: var(--ind-s1); }
+    }
+    .table {
+        margin: 0;
+        th { white-space: nowrap; font-size: .78rem; font-weight: 600; color: var(--ind-muted); }
+        tbody tr[role="button"] { cursor: pointer; }
+        .o_ind_n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    }
+    .o_ind_state { white-space: nowrap; font-weight: 600; .fa { margin-right: 5px; } }
+    .o_ind_running .fa, .o_ind_good .fa, .o_ind_low .fa, .text-success { color: var(--ind-good) !important; }
+    .o_ind_maintenance .fa, .o_ind_warning .fa, .o_ind_medium .fa, .text-warning { color: var(--ind-warning) !important; }
+    .o_ind_down .fa, .o_ind_critical .fa, .o_ind_high .fa, .text-danger { color: var(--ind-critical) !important; }
+    .o_ind_idle .fa, .o_ind_out .fa, .o_ind_none .fa { color: var(--ind-idle); }
+}
+
+// -- Application theme: navigation, buttons and forms of the standard screens ---
+body.o_sbr213 {
+    .o_main_navbar {
+        --NavBar-entry-backgroundColor: transparent;
+        --NavBar-entry-backgroundColor--hover: rgba(255, 255, 255, .10);
+        --NavBar-entry-backgroundColor--focus: rgba(255, 255, 255, .10);
+        --NavBar-entry-backgroundColor--active: rgba(255, 255, 255, .16);
+        background: var(--ind-ink); border-bottom-color: var(--ind-ink);
+        .o_menu_brand { font-weight: 650; &::before { content: ""; width: 24px; height: 24px; margin-right: 9px; background: url("/industrial_oee/static/img/mark-on-dark.svg") center / contain no-repeat; } }
+    }
+    .btn-primary { background-color: var(--ind-brand); border-color: var(--ind-brand); color: #fff; &:hover, &:focus, &:active { background-color: var(--ind-brand-dark); border-color: var(--ind-brand-dark); color: #fff; } }
+    .btn-outline-primary { border-color: var(--ind-brand); color: var(--ind-brand); &:hover, &:focus, &:active { background-color: var(--ind-brand); color: #fff; } }
+    .btn-secondary.active { background-color: var(--ind-brand-soft); border-color: var(--ind-brand); color: var(--ind-brand-dark); }
+    .btn-link, .o_form_uri, .o_breadcrumb a, .breadcrumb a, .o_field_x2many_list_row_add a, .o_view_nocontent a { color: var(--ind-brand); }
+    .o_form_view .nav-link:not(.active) { color: var(--ind-muted); }
+    .o_searchview_facet .o_searchview_facet_label { background-color: var(--ind-brand) !important; color: #fff; }
+    .form-check-input:checked { background-color: var(--ind-brand); border-color: var(--ind-brand); }
+    .o_notebook .nav-link.active { font-weight: 600; }
+    .o_statusbar_status .o_arrow_button_current, .o_statusbar_status .o_arrow_button_current:disabled { color: var(--ind-brand-dark); background-color: var(--ind-brand-soft); border-color: var(--ind-brand); &::before { border-left-color: var(--ind-brand); } &::after { border-left-color: var(--ind-brand-soft); } }
+    .o_list_table thead th { font-weight: 600; }
+    .o_form_view .oe_title h1 { letter-spacing: -.01em; }
+}
+
+@media (prefers-reduced-motion: reduce) { .o_industrial * { animation: none !important; transition: none !important; } }

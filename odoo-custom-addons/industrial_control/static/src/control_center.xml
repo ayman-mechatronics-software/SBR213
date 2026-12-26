@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="industrial_control.Chart"><div class="o_ind_chart"><canvas t-ref="canvas" role="img" t-att-aria-label="props.label"/></div></t>
+
+    <t t-name="industrial_control.State"><span t-attf-class="o_ind_state o_ind_{{row.state}}"><i t-attf-class="fa {{icons[row.state]}}"/><t t-out="row.state_label"/></span></t>
+    <t t-name="industrial_control.Risk"><span t-if="row.risk_level" t-attf-class="o_ind_state o_ind_{{row.risk_level}}"><i t-attf-class="fa {{row.risk_level === 'low' ? 'fa-check-circle' : 'fa-exclamation-triangle'}}"/><t t-out="{low: 'Low', medium: 'Medium', high: 'High'}[row.risk_level]"/></span><span t-else="">-</span></t>
+    <t t-name="industrial_control.Oee"><span t-attf-class="o_ind_state o_ind_{{level(row)}}"><i t-attf-class="fa {{level(row) === 'good' ? 'fa-check-circle' : level(row) === 'none' ? 'fa-circle-o' : 'fa-exclamation-triangle'}}"/><t t-out="row.has_oee ? pct(row.oee) : '-'"/></span></t>
+    <t t-name="industrial_control.Advice">
+        <div class="o_ind_advice">
+            <h3 t-out="row.name"/>
+            <div class="o_ind_muted"><t t-out="row.kind"/> · <t t-out="row.basis"/><t t-if="row.gain"> · about <t t-out="money(row.gain)"/> per month</t></div>
+            <dl><dt>Data used</dt><dd t-out="row.evidence"/><dt>Why it matters</dt><dd t-out="row.reason"/><dt>Action</dt><dd><b t-out="row.action"/></dd><dt>Expected impact</dt><dd t-out="row.impact"/></dl>
+            <div t-if="state.data.can_decide" class="d-flex gap-2">
+                <button type="button" class="btn btn-primary btn-sm" t-on-click="() => this.accept(row)"><t t-if="row.order">Accept and open a work order</t><t t-else="">Accept</t></button>
+                <button type="button" class="btn btn-secondary btn-sm" t-on-click="() => this.openRecord('industrial.recommendation', row.id)">Details</button>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="industrial_control.ControlCenter">
+        <div class="o_industrial o_action">
+            <header class="o_ind_toolbar">
+                <h1>Control Center</h1><t t-if="state.data and state.data.demo" t-call="industrial_oee.Simulated"/>
+                <div class="o_ind_right" t-if="state.data">
+                    <span class="o_ind_muted">Updated <t t-out="state.data.updated"/></span>
+                    <select t-if="state.data.lines.length" class="form-select" aria-label="Production line" t-on-change="(ev) => this.set({ lineId: Number(ev.target.value) })">
+                        <option value="0">All lines</option>
+                        <option t-foreach="state.data.lines" t-as="line" t-key="line.id" t-att-value="line.id" t-att-selected="line.id === state.lineId" t-out="line.name"/>
+                    </select>
+                    <div class="btn-group" role="group" aria-label="Period">
+                        <button t-foreach="periods" t-as="days" t-key="days" type="button" t-attf-class="btn {{days === state.days ? 'btn-primary' : 'btn-secondary'}}" t-on-click="() => this.set({ days })"><t t-out="days"/> days</button>
+                    </div>
+                </div>
+            </header>
+            <nav class="o_ind_tabs" aria-label="Sections">
+                <button t-foreach="sections" t-as="item" t-key="item.id" type="button" t-att-class="{ active: item.id === state.section }" t-att-aria-current="item.id === state.section ? 'page' : undefined" t-on-click="() => this.set({ section: item.id })"><i t-attf-class="fa {{item.icon}}" aria-hidden="true"/><t t-out="item.label"/></button>
+            </nav>
+            <div t-if="state.error" class="alert alert-danger" role="alert" t-out="state.error"/>
+
+            <t t-if="state.data">
+                <t t-set="data" t-value="state.data"/>
+                <div t-if="data.kpis" t-att-class="{ o_ind_hero: data.section === 'overview' and data.has_data }">
+                    <button t-if="data.section === 'overview' and data.has_data" type="button" class="o_ind_card o_ind_hero_oee" t-on-click="() => this.set({ section: 'production' })">
+                        <RingGauge oee="data.kpis.oee" factors="[data.kpis.availability, data.kpis.performance, data.kpis.quality]" size="176"/>
+                        <span class="o_ind_factors">
+                            <span><i class="o_ind_dot" style="background: var(--ind-s2)"/>Availability <b t-out="pct(data.kpis.availability)"/></span>
+                            <span><i class="o_ind_dot" style="background: var(--ind-s3)"/>Performance <b t-out="pct(data.kpis.performance)"/></span>
+                            <span><i class="o_ind_dot" style="background: var(--ind-s4)"/>Quality <b t-out="pct(data.kpis.quality)"/></span>
+                            <span t-attf-class="o_ind_state o_ind_{{data.kpis.oee >= data.kpis.target ? 'good' : 'warning'}}"><i t-attf-class="fa {{data.kpis.oee >= data.kpis.target ? 'fa-check-circle' : 'fa-exclamation-triangle'}}"/>Target <t t-out="pct(data.kpis.target, 0)"/></span>
+                            <span class="o_ind_muted" t-out="oeeNote"/>
+                        </span>
+                    </button>
+                    <section t-if="data.kpis" class="o_ind_tiles">
+                        <button t-foreach="tiles" t-as="tile" t-key="tile.label" type="button" t-attf-class="o_ind_card {{tile.bad ? 'o_ind_bad' : ''}}" t-att-disabled="!tile.open" t-on-click="() => tile.open and tile.open()">
+                            <div class="o_ind_label" t-out="tile.label"/><div class="o_ind_value" t-out="tile.value"/><div class="o_ind_muted" t-out="tile.note"/><Sparkline t-if="tile.spark" values="tile.spark"/>
+                        </button>
+                    </section>
+                </div>
+
+                <t t-if="data.section === 'overview'">
+                    <div t-if="!data.has_data" class="o_ind_card o_ind_empty"><h2>No machine yet</h2><p>Register the equipment and link each machine to its work center. The figures appear with the first production.</p><button type="button" class="btn btn-primary" t-on-click="() => this.openAction('industrial_eam.action_equipment_eam')">Open the equipment register</button></div>
+                    <section t-else="" class="o_ind_grid">
+                        <div class="o_ind_card o_ind_wide"><h2>Machines, last 24 hours</h2>
+                            <div class="o_ind_strips">
+                                <button t-foreach="data.machines" t-as="row" t-key="row.id" type="button" class="o_ind_striprow" t-on-click="() => this.openMachine(row.id)">
+                                    <span class="o_ind_stripname"><b t-out="row.name"/><span class="o_ind_muted" t-out="row.line"/></span>
+                                    <StatusStrip segments="row.timeline"/>
+                                    <t t-call="industrial_control.State"/>
+                                    <span class="o_ind_striprisk"><span class="o_ind_muted">Risk</span> <t t-call="industrial_control.Risk"/></span>
+                                    <span class="o_ind_stripoee"><span class="o_ind_muted">OEE</span> <t t-call="industrial_control.Oee"/></span>
+                                </button>
+                            </div>
+                            <t t-call="industrial_control.StripLegend"/></div>
+                        <div class="o_ind_card"><h2>Active alerts <a href="#" t-on-click.prevent="() => this.openAction('industrial_oee.action_oee_alert')">View all</a></h2>
+                            <p t-if="!data.alerts.length" class="o_ind_muted">No active alert.</p>
+                            <button t-foreach="data.alerts" t-as="alert" t-key="alert.id" type="button" class="o_ind_item" t-on-click="() => this.openRecord('oee.alert', alert.id)">
+                                <i t-attf-class="fa fa-exclamation-triangle {{alert.severity === '1_critical' ? 'text-danger' : 'text-warning'}}"/><span><b t-out="alert.title"/><span class="o_ind_muted"><t t-out="alert.severity === '1_critical' ? 'Critical' : 'Warning'"/> · <t t-out="alert.category"/> · <t t-out="alert.state === 'open' ? 'not acknowledged' : alert.user"/></span></span></button></div>
+                        <div class="o_ind_card o_ind_wide"><h2>OEE and its factors</h2><IndustrialChart t-if="data.trend.length" build="(css) => this.trendChart(css)" data="data" label="'Trend of OEE'"/><p t-else="" class="o_ind_muted">No production in this period.</p></div>
+                        <div class="o_ind_card"><h2>First decisions <a href="#" t-on-click.prevent="() => this.set({ section: 'intelligence' })">View all</a></h2>
+                            <p t-if="!data.recommendations.length" class="o_ind_muted">No recommendation.</p>
+                            <button t-foreach="data.recommendations" t-as="row" t-key="row.id" type="button" class="o_ind_item" t-on-click="() => this.openRecord('industrial.recommendation', row.id)"><i class="fa fa-lightbulb-o"/><span><b t-out="row.name"/><span class="o_ind_muted" t-out="row.action"/></span></button></div>
+                    </section>
+                </t>
+
+                <section t-if="data.section === 'machines'">
+                    <div t-if="!data.machines.length" class="o_ind_card o_ind_empty">No machine on this line.</div>
+                    <div class="o_ind_machines">
+                        <button t-foreach="data.machines" t-as="row" t-key="row.id" type="button" t-attf-class="o_ind_card o_ind_box_{{row.state}}" t-on-click="() => this.openMachine(row.id)">
+                            <div class="d-flex justify-content-between"><h3 t-out="row.name"/><t t-call="industrial_control.State"/></div>
+                            <div class="o_ind_muted"><t t-out="row.code"/> · <t t-out="row.line"/> · class <t t-out="row.criticality"/></div>
+                            <div class="o_ind_muted" t-if="row.production">Producing <t t-out="row.production"/> - <t t-out="row.product"/></div>
+                            <dl class="o_ind_facts"><dt>OEE</dt><dd><t t-call="industrial_control.Oee"/></dd><dt>Availability / Performance / Quality</dt><dd><t t-out="num(row.availability)"/> / <t t-out="num(row.performance)"/> / <t t-out="num(row.quality)"/></dd><dt>MTBF / MTTR</dt><dd><t t-out="num(row.mtbf, 1)"/> h / <t t-out="num(row.mttr, 1)"/> h</dd><dt>Condition (share of limit)</dt><dd t-out="row.condition ? pct(row.condition, 0) : 'not measured'"/><dt>Risk (score)</dt><dd><t t-call="industrial_control.Risk"/></dd><dt>Alerts / open orders</dt><dd><t t-out="row.alerts"/> / <t t-out="row.orders"/></dd></dl>
+                            <div t-if="row.anomaly" class="mt-2 text-danger"><i class="fa fa-heartbeat"/> <t t-out="row.anomaly"/></div>
+                        </button>
+                    </div>
+                </section>
+
+                <section t-if="data.section === 'maintenance'" class="o_ind_grid">
+                    <div class="o_ind_card"><h2>Failures by mode</h2><IndustrialChart t-if="data.failure_pareto.length" build="paretoChart('failure_pareto', count)" data="data" label="'Pareto of failures'"/><p t-else="" class="o_ind_muted">No repaired failure in this period.</p></div>
+                    <div class="o_ind_card"><h2>Downtime by machine</h2><IndustrialChart t-if="data.downtime_pareto.length" build="paretoChart('downtime_pareto', hours)" data="data" label="'Downtime by machine'"/><p t-else="" class="o_ind_muted">No downtime in this period.</p></div>
+                    <div class="o_ind_card"><h2>Root causes</h2><IndustrialChart t-if="data.cause_pareto.length" build="paretoChart('cause_pareto', count)" data="data" label="'Root causes'"/><p t-else="" class="o_ind_muted">No analysed failure.</p></div>
+                    <div class="o_ind_card o_ind_wide"><h2>Maintenance cost: preventive against corrective</h2><IndustrialChart t-if="data.periods.length" build="(css) => this.costChart(css)" data="data" label="'Maintenance cost'"/><p t-else="" class="o_ind_muted">No completed work order in this period.</p></div>
+                    <div class="o_ind_card"><h2>Parts used <a href="#" t-on-click.prevent="() => this.openAction('industrial_eam.action_spare_part')">Stock status</a></h2><p t-if="!data.parts.length" class="o_ind_muted">No part used in this period.</p>
+                        <table t-else="" class="table"><thead><tr><th>Part</th><th class="o_ind_n">Used</th><th class="o_ind_n">In stock / min</th></tr></thead><tbody><tr t-foreach="data.parts" t-as="part" t-key="part.id"><td t-out="part.name"/><td class="o_ind_n" t-out="num(part.quantity)"/><td class="o_ind_n"><i t-if="part.state !== 'ok'" class="fa fa-exclamation-triangle text-danger" title="Below minimum"/> <t t-out="num(part.free)"/> / <t t-out="num(part.min)"/></td></tr></tbody></table></div>
+                    <div class="o_ind_card o_ind_full"><h2>Machine comparison <span class="o_ind_muted">MTBF, MTTR and failures over the reliability window; cost over 12 months</span></h2><div class="table-responsive"><table class="table table-hover"><thead><tr><th>Machine</th><th>Class</th><th class="o_ind_n">Failures</th><th class="o_ind_n">MTBF</th><th class="o_ind_n">MTTR</th><th>Failure trend</th><th class="o_ind_n">Maintenance cost</th><th class="o_ind_n">Open orders</th></tr></thead><tbody>
+                        <tr t-foreach="data.machines" t-as="row" t-key="row.id" role="button" t-on-click="() => this.openMachine(row.id)"><td t-out="row.name"/><td t-out="row.criticality"/><td class="o_ind_n" t-out="row.failures"/><td class="o_ind_n"><t t-out="num(row.mtbf, 1)"/> h</td><td class="o_ind_n"><t t-out="num(row.mttr, 1)"/> h</td><td><t t-if="row.trend_z > 1.96"><i class="fa fa-arrow-up text-danger"/> more frequent</t><t t-elif="row.trend_z &lt; -1.96"><i class="fa fa-arrow-down text-success"/> less frequent</t><t t-else="">no significant trend</t></td><td class="o_ind_n" t-out="money(row.cost)"/><td class="o_ind_n" t-out="row.orders"/></tr></tbody></table></div></div>
+                </section>
+
+                <section t-if="data.section === 'production'" class="o_ind_grid">
+                    <div class="o_ind_card o_ind_wide"><h2>Good parts against target</h2><IndustrialChart t-if="data.trend.length" build="(css) => this.outputChart(css)" data="data" label="'Output and target'"/><p t-else="" class="o_ind_muted">No production in this period.</p></div>
+                    <div class="o_ind_card"><h2>Defects</h2><IndustrialChart t-if="data.defects.length" build="paretoChart('defects', units)" data="data" label="'Pareto of defects'"/><p t-else="" class="o_ind_muted">No rejected part in this period.</p></div>
+                    <div class="o_ind_card o_ind_wide"><h2>Time losses</h2><IndustrialChart t-if="data.losses.length" build="paretoChart('losses', hours)" data="data" label="'Pareto of time losses'"/><p t-else="" class="o_ind_muted">No loss in this period.</p></div>
+                    <div class="o_ind_card"><h2>Shifts</h2><table class="table"><thead><tr><th>Shift</th><th class="o_ind_n">OEE</th><th class="o_ind_n">A / P / Q</th><th class="o_ind_n">Good parts</th></tr></thead><tbody><tr t-foreach="data.shifts" t-as="row" t-key="row.name"><td t-out="row.name"/><td class="o_ind_n"><b t-out="pct(row.oee)"/></td><td class="o_ind_n"><t t-out="num(row.availability)"/> / <t t-out="num(row.performance)"/> / <t t-out="num(row.quality)"/></td><td class="o_ind_n" t-out="num(row.good)"/></tr></tbody></table></div>
+                    <div class="o_ind_card o_ind_full"><h2>Work center comparison</h2><div class="table-responsive"><table class="table table-hover"><thead><tr><th>Machine</th><th>Line</th><th class="o_ind_n">OEE</th><th class="o_ind_n">Target</th><th class="o_ind_n">Availability</th><th class="o_ind_n">Performance</th><th class="o_ind_n">Quality</th></tr></thead><tbody><tr t-foreach="data.machines" t-as="row" t-key="row.id" role="button" t-on-click="() => this.openMachine(row.id)"><td t-out="row.name"/><td t-out="row.line"/><td class="o_ind_n"><t t-call="industrial_control.Oee"/></td><td class="o_ind_n" t-out="pct(row.target, 0)"/><td class="o_ind_n" t-out="pct(row.availability)"/><td class="o_ind_n" t-out="pct(row.performance)"/><td class="o_ind_n" t-out="pct(row.quality)"/></tr></tbody></table></div></div>
+                </section>
+
+                <section t-if="data.section === 'intelligence'" class="o_ind_grid">
+                    <div class="o_ind_card o_ind_wide"><h2>Recommendations</h2><p t-if="!data.recommendations.length" class="o_ind_muted">No recommendation. They are generated several times a day from the history of the machines.</p><t t-foreach="data.recommendations" t-as="row" t-key="row.id"><t t-call="industrial_control.Advice"/></t></div>
+                    <div class="o_ind_card"><h2>How failures are predicted</h2>
+                        <t t-if="data.model"><p t-out="data.model.decision"/>
+                            <table class="table"><thead><tr><th>Method</th><th class="o_ind_n" title="Mean squared error of the probability, lower is better">Brier</th><th class="o_ind_n" title="0.5 is chance, 1 is perfect">AUC</th></tr></thead><tbody><tr t-foreach="data.model.scores" t-as="row" t-key="row.id"><td t-out="row.name"/><td class="o_ind_n" t-out="row.brier.toFixed(4)"/><td class="o_ind_n" t-out="row.auc.toFixed(2)"/></tr></tbody></table>
+                            <p class="o_ind_muted mt-2"><t t-out="data.model.train_rows"/> machine-days and <t t-out="data.model.train_failures"/> failures to train, <t t-out="data.model.test_rows"/> and <t t-out="data.model.test_failures"/> to test. <t t-out="data.model.method"/></p>
+                            <p class="o_ind_muted" t-out="data.model.limits"/><button type="button" class="btn btn-secondary btn-sm" t-on-click="() => this.openRecord('industrial.prediction.model', data.model.id)">Full report</button></t>
+                        <p t-else="" class="o_ind_muted">No model trained. The probabilities come from the statistical life model of each machine.</p></div>
+                    <div class="o_ind_card o_ind_full"><h2>Risk by machine <span class="o_ind_muted">Score = failure probability x criticality. The level also rises when a measured value is out of limits or drifts</span></h2><div class="table-responsive"><table class="table table-hover"><thead><tr><th>Machine</th><th class="o_ind_n">Risk (score)</th><th class="o_ind_n">Failure probability, next production day</th><th>Method</th><th>Main factor</th><th class="o_ind_n">Condition</th><th>Wear-out behaviour</th></tr></thead><tbody><tr t-foreach="data.machines" t-as="row" t-key="row.id" role="button" t-on-click="() => this.openMachine(row.id)"><td t-out="row.name"/><td class="o_ind_n"><t t-call="industrial_control.Risk"/></td><td class="o_ind_n" t-out="row.method === 'none' ? '-' : pct(row.probability, 0)"/><td t-out="methods[row.method]"/><td t-out="row.driver || '-'"/><td class="o_ind_n"><t t-out="row.condition ? pct(row.condition, 0) : '-'"/><t t-if="row.days_to_limit"> · limit in about <t t-out="row.days_to_limit"/> day(s)</t></td><td><t t-if="row.life_model === 'weibull'">Weibull, shape <t t-out="row.beta.toFixed(2)"/>, mean life <t t-out="num(row.mean_life)"/> h</t><t t-elif="row.life_model === 'exponential'">constant rate, mean life <t t-out="num(row.mean_life)"/> h</t><t t-else="">not enough failures</t></td></tr></tbody></table></div></div>
+                </section>
+            </t>
+        </div>
+    </t>
+</templates>

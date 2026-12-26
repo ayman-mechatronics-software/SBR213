@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="seq_inspection" model="ir.sequence"><field name="name">Quality Inspection</field><field name="code">industrial.quality.inspection</field><field name="prefix">QI/%(year)s/</field><field name="padding">4</field><field name="company_id" eval="False"/></record>
+    <record id="seq_nonconformity" model="ir.sequence"><field name="name">Non-conformity</field><field name="code">industrial.nonconformity</field><field name="prefix">NC/%(year)s/</field><field name="padding">4</field><field name="company_id" eval="False"/></record>
+    <record id="defect_dimension" model="industrial.defect.type"><field name="code">DIM</field><field name="name">Dimension out of tolerance</field><field name="severity">major</field></record>
+    <record id="defect_surface" model="industrial.defect.type"><field name="code">SUR</field><field name="name">Surface defect</field><field name="severity">minor</field></record>
+    <record id="defect_burr" model="industrial.defect.type"><field name="code">BUR</field><field name="name">Burr</field><field name="severity">minor</field></record>
+    <record id="defect_crack" model="industrial.defect.type"><field name="code">CRK</field><field name="name">Crack or porosity</field><field name="severity">critical</field></record>
+</odoo>

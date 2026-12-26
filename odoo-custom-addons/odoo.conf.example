@@ -1,0 +1,14 @@
+; Copy to odoo.conf (ignored by Git) and adapt the paths and credentials.
+[options]
+addons_path = C:\Program Files\Odoo 17.0.20261124\server\odoo\addons,C:\odoo-custom-addons
+admin_passwd = CHANGE_ME
+db_host = localhost
+db_port = 5432
+db_user = CHANGE_ME
+db_password = CHANGE_ME
+; Local access only. Remove this line to open Odoo to the network.
+http_interface = 127.0.0.1
+http_port = 8070
+data_dir = C:\odoo-data
+logfile = C:\odoo-data\odoo.log
+list_db = False

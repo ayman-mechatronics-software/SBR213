@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="industrial_oee.Dashboard">
+        <div class="o_industrial o_action" t-ref="root">
+            <header class="o_ind_toolbar">
+                <h1>Performance (OEE)</h1><t t-if="state.data.demo" t-call="industrial_oee.Simulated"/>
+                <div class="btn-group" role="group" aria-label="Period">
+                    <button t-foreach="periods" t-as="days" t-key="days" type="button"
+                            t-attf-class="btn {{days === state.days ? 'btn-primary' : 'btn-secondary'}}"
+                            t-att-aria-pressed="days === state.days ? 'true' : 'false'"
+                            t-on-click="() => this.setPeriod(days)"><t t-out="days"/> days</button>
+                </div>
+                <div class="o_ind_dates">
+                    <input type="date" class="form-control" aria-label="From" t-att-value="state.data.date_from" t-on-change="(ev) => this.setDate('from', ev)"/>
+                    <input type="date" class="form-control" aria-label="To" t-att-value="state.data.date_to" t-on-change="(ev) => this.setDate('to', ev)"/>
+                </div>
+                <select t-if="state.data.line_options.length" class="form-select" aria-label="Production line" t-on-change="(ev) => this.setFilter('lineId', ev)">
+                    <option value="0">All lines</option>
+                    <option t-foreach="state.data.line_options" t-as="option" t-key="option.id" t-att-value="option.id" t-att-selected="option.id === state.lineId" t-out="option.name"/>
+                </select>
+                <select t-if="state.data.shift_options.length" class="form-select" aria-label="Shift" t-on-change="(ev) => this.setFilter('shiftId', ev)">
+                    <option value="0">All shifts</option>
+                    <option t-foreach="state.data.shift_options" t-as="option" t-key="option.id" t-att-value="option.id" t-att-selected="option.id === state.shiftId" t-out="option.name"/>
+                </select>
+                <select class="form-select" aria-label="Work center" t-on-change="(ev) => this.setFilter('workcenterId', ev)">
+                    <option value="0">All work centers</option>
+                    <option t-foreach="state.data.workcenter_options" t-as="option" t-key="option.id"
+                            t-att-value="option.id" t-att-selected="option.id === state.workcenterId" t-out="option.name"/>
+                </select>
+                <div class="o_ind_right">
+                    <button class="btn btn-secondary" t-on-click="() => this.open('action_oee_stop_wizard')">Declare Stop</button>
+                    <button class="btn btn-primary" t-on-click="() => this.open('action_oee_compute_wizard')">Run Analysis</button>
+                </div>
+            </header>
+
+            <div t-if="!state.data.has_data" class="o_ind_empty">
+                <h2>No OEE record on this period</h2>
+                <p>Run the analysis to compute the OEE from your work orders and time logs.</p>
+            </div>
+            <t t-else="">
+                <section class="o_ind_tiles o_ind_kpi8">
+                    <div t-foreach="kpis" t-as="kpi" t-key="kpi.label" class="o_ind_card" t-att-class="{ o_ind_main: kpi.main }">
+                        <div class="o_ind_label" t-out="kpi.label"/>
+                        <div class="o_ind_value" t-out="kpi.value"/>
+                        <div class="o_ind_muted" t-out="kpi.note"/>
+                    </div>
+                </section>
+
+                <section class="o_ind_grid">
+                    <div class="o_ind_card o_ind_wide">
+                        <h2>OEE and its factors <a href="#" t-on-click.prevent="() => this.open('action_oee_record')">View table</a></h2>
+                        <div class="o_ind_chart"><canvas t-ref="trend" aria-label="Daily OEE, availability, performance and quality"/></div>
+                    </div>
+                    <div class="o_ind_card">
+                        <h2>Where the time goes</h2>
+                        <div t-foreach="cascade" t-as="step" t-key="step.label" class="o_ind_step">
+                            <div><span t-out="step.label"/> <span class="o_ind_muted" t-out="step.note"/><b t-out="step.value"/></div>
+                            <div class="o_ind_track"><div t-att-style="'width:' + step.width + '%'"/></div>
+                        </div>
+                    </div>
+                    <div class="o_ind_card o_ind_wide">
+                        <h2>Loss Pareto</h2>
+                        <div class="o_ind_chart"><canvas t-ref="pareto" aria-label="Pareto of time losses"/></div>
+                    </div>
+                    <div class="o_ind_card">
+                        <h2>Active alerts <a href="#" t-on-click.prevent="() => this.open('action_oee_alert')">View all</a></h2>
+                        <p t-if="!state.data.alerts.length" class="o_ind_muted">No active alert.</p>
+                        <button t-foreach="state.data.alerts" t-as="alert" t-key="alert.id" type="button" class="o_ind_item"
+                                t-on-click="() => this.openRecord('oee.alert', alert.id)">
+                            <i t-attf-class="fa fa-exclamation-triangle {{ alert.severity === '1_critical' ? 'text-danger' : 'text-warning' }}"/>
+                            <span>
+                                <b t-out="alert.title"/>
+                                <span class="o_ind_muted">
+                                    <t t-out="alert.severity === '1_critical' ? 'Critical' : 'Warning'"/>
+                                    <t t-if="alert.request"> · maintenance request created</t>
+                                </span>
+                            </span>
+                        </button>
+                    </div>
+                </section>
+
+                <section class="o_ind_card">
+                    <h2>Work centers <span class="o_ind_muted">MTBF, MTTR and service interval use the reliability window of each work center</span></h2>
+                    <div class="table-responsive">
+                        <table class="table table-hover o_ind_figures">
+                            <thead><tr>
+                                <th>Work center</th><th>Status</th><th>OEE</th><th>Target</th><th>Availability</th><th>Performance</th>
+                                <th>Quality</th><th>Failures</th><th>MTBF</th><th>MTTR</th><th>Run / service interval</th><th>Cost of losses</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="state.data.workcenters" t-as="row" t-key="row.id" role="button" t-on-click="() => this.openRecord('mrp.workcenter', row.id)">
+                                    <td><a href="#" t-on-click.prevent.stop="() => this.openRecord('mrp.workcenter', row.id)" t-out="row.name"/></td>
+                                    <td><span t-attf-class="o_ind_state o_ind_{{row.status}}"><i t-attf-class="fa {{status[row.status].icon}}"/> <t t-out="status[row.status].label"/></span></td>
+                                    <td><b t-out="pct(row.oee)"/></td>
+                                    <td t-out="pct(row.target)"/>
+                                    <td t-out="pct(row.availability)"/>
+                                    <td t-out="pct(row.performance)"/>
+                                    <td t-out="pct(row.quality)"/>
+                                    <td t-out="row.failures"/>
+                                    <td t-out="row.mtbf.toFixed(1) + ' h'"/>
+                                    <td t-out="row.mttr.toFixed(2) + ' h'"/>
+                                    <td><span t-att-class="{ 'text-danger fw-bold': row.interval and row.since >= row.interval }" t-out="pmText(row)"/></td>
+                                    <td t-out="int(row.lost_cost) + ' ' + state.data.currency"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </t>
+        </div>
+    </t>
+</templates>

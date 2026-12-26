@@ -1,0 +1,43 @@
+day,workcenter,start,minutes,reason,comment
+0,cnc,08:00,30,setup,Fixture change - flange
+0,press,08:00,20,setup,Die change - flange
+2,cnc,08:00,30,setup,Fixture change - bracket
+2,press,08:00,20,setup,Die change - bracket
+2,cnc,10:00,45,breakdown,Spindle overheating
+3,press,11:00,30,breakdown,Hydraulic hose leak
+4,cnc,08:00,30,setup,Fixture change - flange
+4,press,08:00,20,setup,Die change - flange
+4,cnc,14:00,60,breakdown,Tool changer jammed
+4,cnc,16:40,20,planned,Weekly cleaning
+4,press,16:40,20,planned,Weekly cleaning
+5,press,14:30,25,material,Billets not delivered to the line
+6,cnc,08:00,30,setup,Fixture change - bracket
+6,press,08:00,20,setup,Die change - bracket
+7,cnc,09:00,50,breakdown,Coolant pump failure
+8,cnc,08:00,35,setup,Fixture change - flange
+8,press,08:00,20,setup,Die change - flange
+8,press,14:00,40,breakdown,Pressure sensor fault
+9,cnc,15:00,55,breakdown,Spindle overheating
+9,cnc,16:40,20,planned,Weekly cleaning
+9,press,16:40,20,planned,Weekly cleaning
+10,cnc,08:00,30,setup,Fixture change - bracket
+10,press,08:00,20,setup,Die change - bracket
+11,cnc,13:30,25,material,Waiting for formed blanks
+12,cnc,08:00,35,setup,Fixture change - flange
+12,press,08:00,20,setup,Die change - flange
+12,cnc,10:30,75,breakdown,Axis drive fault
+13,press,10:00,35,breakdown,Hydraulic hose leak
+14,cnc,08:00,30,setup,Fixture change - bracket
+14,press,08:00,20,setup,Die change - bracket
+14,cnc,14:00,70,breakdown,Spindle overheating
+14,cnc,16:40,20,planned,Weekly cleaning
+14,press,16:40,20,planned,Weekly cleaning
+16,cnc,08:00,35,setup,Fixture change - flange
+16,press,08:00,20,setup,Die change - flange
+16,cnc,09:30,90,breakdown,Spindle bearing vibration
+17,press,15:00,45,breakdown,Pressure sensor fault
+18,cnc,08:00,40,setup,Fixture change - bracket
+18,press,08:00,20,setup,Die change - bracket
+18,cnc,14:00,90,breakdown,Spindle bearing vibration
+19,cnc,16:40,20,planned,Weekly cleaning
+19,press,16:40,20,planned,Weekly cleaning

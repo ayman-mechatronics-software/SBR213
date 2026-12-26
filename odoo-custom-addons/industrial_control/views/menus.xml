@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_control" parent="industrial_oee.menu_oee_root" name="Control Center" action="action_control_center" sequence="1"/>
+    <menuitem id="menu_analysis" parent="industrial_oee.menu_oee_root" name="Intelligence" sequence="50"/>
+    <menuitem id="menu_recommendation" parent="menu_analysis" action="action_recommendation" sequence="1"/>
+    <menuitem id="menu_snapshot" parent="menu_analysis" name="Machine Health" action="action_snapshot" sequence="2"/>
+    <menuitem id="menu_prediction" parent="menu_analysis" action="action_prediction" sequence="3"/>
+    <menuitem id="menu_train" parent="menu_analysis" action="action_train" sequence="4" groups="industrial_eam.group_maintenance_manager"/>
+</odoo>

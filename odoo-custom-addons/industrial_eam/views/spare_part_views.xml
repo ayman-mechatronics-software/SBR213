@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_spare_part_tree" model="ir.ui.view">
+        <field name="name">product.product.spare.tree</field>
+        <field name="model">product.product</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree create="0" sample="1"><field name="default_code"/><field name="name"/><field name="is_critical_part" string="Critical"/><field name="spare_free_qty"/><field name="spare_min_qty"/><field name="spare_consumed_12m"/><field name="standard_price" string="Unit Cost" groups="stock.group_stock_user,industrial_eam.group_maintenance_manager"/>
+                <field name="spare_state" widget="badge" decoration-success="spare_state == 'ok'" decoration-warning="spare_state == 'low'" decoration-danger="spare_state == 'out'"/></tree>
+        </field>
+    </record>
+    <record id="view_spare_part_form" model="ir.ui.view">
+        <field name="name">product.product.spare.form</field>
+        <field name="model">product.product</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0"><sheet>
+                <div class="oe_title"><span class="text-muted"><field name="default_code"/></span><h1><field name="name"/></h1></div>
+                <group><group><field name="spare_state" widget="badge" decoration-success="spare_state == 'ok'" decoration-warning="spare_state == 'low'" decoration-danger="spare_state == 'out'"/><field name="spare_free_qty"/><field name="spare_min_qty"/></group><group><field name="is_critical_part" string="Critical"/><field name="spare_consumed_12m"/><field name="uom_id" groups="uom.group_uom"/></group></group>
+                <separator string="Machines Using This Part"/>
+                <field name="equipment_part_ids"><tree><field name="equipment_id"/><field name="position"/><field name="quantity"/><field name="is_critical"/></tree></field>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="action_spare_part" model="ir.actions.act_window">
+        <field name="name">Spare Parts</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[('is_spare_part', '=', True)]</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'tree', 'view_id': ref('view_spare_part_tree')}), (0, 0, {'view_mode': 'form', 'view_id': ref('view_spare_part_form')})]"/>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No spare part</p><p>Mark a storable product as a spare part and link it to its machines.</p></field>
+    </record>
+    <record id="action_spare_consumption" model="ir.actions.act_window">
+        <field name="name">Parts Consumption</field>
+        <field name="res_model">industrial.work.part</field>
+        <field name="view_mode">pivot,tree</field>
+        <field name="domain">[('consumed', '=', True), ('consumed_qty', '&gt;', 0)]</field>
+    </record>
+    <record id="view_work_part_pivot" model="ir.ui.view">
+        <field name="name">industrial.work.part.pivot</field>
+        <field name="model">industrial.work.part</field>
+        <field name="arch" type="xml"><pivot><field name="product_id" type="row"/><field name="consumed_qty" type="measure"/><field name="cost" type="measure"/></pivot></field>
+    </record>
+    <record id="view_work_part_tree" model="ir.ui.view">
+        <field name="name">industrial.work.part.tree</field>
+        <field name="model">industrial.work.part</field>
+        <field name="arch" type="xml"><tree create="0" edit="0"><field name="order_id"/><field name="product_id"/><field name="consumed_qty" sum="Total"/><field name="cost" sum="Total"/></tree></field>
+    </record>
+    <record id="action_spare_reorder" model="ir.actions.act_window">
+        <field name="name">Spare Part Replenishment</field>
+        <field name="res_model">stock.warehouse.orderpoint</field>
+        <field name="view_mode">tree</field>
+        <field name="domain">[('product_id.is_spare_part', '=', True)]</field>
+        <field name="view_id" ref="stock.view_warehouse_orderpoint_tree_editable"/>
+    </record>
+    <record id="view_product_form_spare" model="ir.ui.view">
+        <field name="name">product.template.spare</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='options']" position="inside">
+                <span class="d-inline-block"><field name="is_spare_part"/><label for="is_spare_part"/></span>
+            </xpath>
+        </field>
+    </record>
+</odoo>

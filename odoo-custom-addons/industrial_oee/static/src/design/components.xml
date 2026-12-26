@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="industrial_oee.RingGauge">
+        <svg class="o_ind_ring" viewBox="0 0 200 200" t-att-width="props.size || 200" t-att-height="props.size || 200" role="img" t-attf-aria-label="OEE {{props.oee.toFixed(1)}} %">
+            <g transform="rotate(-90 100 100)" fill="none" stroke-width="10" stroke-linecap="round">
+                <t t-foreach="rings" t-as="ring" t-key="ring.radius">
+                    <circle cx="100" cy="100" t-att-r="ring.radius" stroke="var(--ind-grid)"/>
+                    <circle cx="100" cy="100" t-att-r="ring.radius" t-attf-style="stroke: {{ring.colour}}" t-attf-stroke-dasharray="{{ring.filled}} {{ring.length}}"/>
+                </t>
+            </g>
+            <text x="100" y="107" text-anchor="middle" class="o_ind_ring_value" t-out="props.oee.toFixed(1)"/>
+            <text x="100" y="124" text-anchor="middle" class="o_ind_ring_unit">% OEE</text>
+        </svg>
+    </t>
+    <t t-name="industrial_oee.Sparkline"><svg t-if="props.values.length > 4" class="o_ind_spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline t-att-points="points"/></svg></t>
+    <t t-name="industrial_oee.Simulated"><span class="o_ind_simulated" role="note" title="The factory, its history and its sensor values are simulated. No machine is connected."><i class="fa fa-flask"/> Simulated data</span></t>
+</templates>

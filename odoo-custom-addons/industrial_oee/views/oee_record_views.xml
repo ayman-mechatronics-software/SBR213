@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_oee_record_tree" model="ir.ui.view">
+        <field name="name">oee.record.tree</field>
+        <field name="model">oee.record</field>
+        <field name="arch" type="xml">
+            <tree create="0" edit="0" decoration-danger="status == 'critical'">
+                <field name="date"/>
+                <field name="line_id" optional="hide"/>
+                <field name="workcenter_id"/>
+                <field name="shift_id" optional="show"/>
+                <field name="loading_time" string="Loading (min)" sum="Total" digits="[16,0]"/>
+                <field name="breakdown_time" string="Breakdowns (min)" sum="Total" digits="[16,0]"/>
+                <field name="other_stop_time" string="Other Stops (min)" sum="Total" digits="[16,0]"/>
+                <field name="produced_qty" sum="Total" digits="[16,0]"/>
+                <field name="scrap_qty" sum="Total" digits="[16,1]" optional="show"/>
+                <field name="availability" string="A (%)" digits="[16,1]"/>
+                <field name="performance" string="P (%)" digits="[16,1]"/>
+                <field name="quality" string="Q (%)" digits="[16,1]"/>
+                <field name="oee" string="OEE (%)" digits="[16,1]" decoration-bf="1"/>
+                <field name="status" widget="badge" decoration-success="status == 'good'" decoration-warning="status == 'warning'" decoration-danger="status == 'critical'"/>
+                <field name="utilization" string="Utilization (%)" digits="[16,1]" optional="hide"/>
+                <field name="target_qty" sum="Total" digits="[16,0]" optional="hide"/>
+                <field name="data_issue" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_oee_record_form" model="ir.ui.view">
+        <field name="name">oee.record.form</field>
+        <field name="model">oee.record</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_logs" type="object" class="oe_stat_button" icon="fa-clock-o" string="Time Logs"/>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not data_issue">
+                        A factor exceeds 100 %. Check the rated cycle time of the operation and the time logs of the day.
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="workcenter_id" readonly="1" options="{'no_open': True}"/></h1>
+                        <h3><field name="date" readonly="1"/> <field name="shift_id" readonly="1" invisible="not shift_id" options="{'no_open': True}"/></h3>
+                    </div>
+                    <group>
+                        <group string="Result">
+                            <field name="status" widget="badge" decoration-success="status == 'good'" decoration-warning="status == 'warning'" decoration-danger="status == 'critical'"/>
+                            <field name="oee" string="OEE (%)" class="fw-bold"/>
+                            <field name="availability" string="Availability (%)"/>
+                            <field name="performance" string="Performance (%)"/>
+                            <field name="quality" string="Quality (%)"/>
+                            <field name="utilization" string="Utilization (%)"/>
+                        </group>
+                        <group string="Quantities">
+                            <field name="target_qty"/>
+                            <field name="produced_qty"/>
+                            <field name="good_qty"/>
+                            <field name="scrap_qty"/>
+                        </group>
+                    </group>
+                    <group string="Time Cascade (minutes)">
+                        <group>
+                            <field name="opening_time"/>
+                            <field name="planned_stop_time"/>
+                            <field name="loading_time" class="fw-bold"/>
+                            <field name="breakdown_time"/>
+                            <field name="other_stop_time"/>
+                        </group>
+                        <group>
+                            <field name="run_time" class="fw-bold"/>
+                            <field name="unlogged_time"/>
+                            <field name="ideal_time" class="fw-bold"/>
+                            <field name="valuable_time" class="fw-bold"/>
+                        </group>
+                    </group>
+                    <field name="data_issue" invisible="1"/>
+                    <notebook>
+                        <page string="Source Work Orders" name="workorders">
+                            <field name="workorder_ids" readonly="1">
+                                <tree>
+                                    <field name="production_id"/>
+                                    <field name="name"/>
+                                    <field name="product_id"/>
+                                    <field name="qty_produced"/>
+                                    <field name="duration" string="Run Time (min)" digits="[16,0]"/>
+                                    <field name="state" widget="badge"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_oee_record_graph" model="ir.ui.view">
+        <field name="name">oee.record.graph</field>
+        <field name="model">oee.record</field>
+        <field name="arch" type="xml">
+            <graph type="line" stacked="0">
+                <field name="date" interval="day"/>
+                <field name="workcenter_id"/>
+                <field name="oee" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_oee_record_pivot" model="ir.ui.view">
+        <field name="name">oee.record.pivot</field>
+        <field name="model">oee.record</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="workcenter_id" type="row"/>
+                <field name="date" interval="week" type="row"/>
+                <field name="availability" type="measure"/>
+                <field name="performance" type="measure"/>
+                <field name="quality" type="measure"/>
+                <field name="oee" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_oee_record_search" model="ir.ui.view">
+        <field name="name">oee.record.search</field>
+        <field name="model">oee.record</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="workcenter_id"/>
+                <field name="line_id"/>
+                <field name="shift_id"/>
+                <filter name="low" string="OEE below 65 %" domain="[('oee', '&lt;', 65)]"/>
+                <filter name="breakdown" string="With Breakdown" domain="[('breakdown_time', '&gt;', 0)]"/>
+                <filter name="data_issue" string="Data to Check" domain="[('data_issue', '=', True)]"/>
+                <separator/>
+                <filter name="date" date="date"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_workcenter" string="Work Center" context="{'group_by': 'workcenter_id'}"/>
+                    <filter name="group_line" string="Production Line" context="{'group_by': 'line_id'}"/>
+                    <filter name="group_shift" string="Shift" context="{'group_by': 'shift_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                    <filter name="group_week" string="Week" context="{'group_by': 'date:week'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_oee_record" model="ir.actions.act_window">
+        <field name="name">Daily OEE</field>
+        <field name="res_model">oee.record</field>
+        <field name="view_mode">tree,graph,pivot,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No OEE record yet</p>
+            <p>Run the analysis to compute the OEE from your work orders and time logs.</p>
+        </field>
+    </record>
+</odoo>

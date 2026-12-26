@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_breakdown_wizard_form" model="ir.ui.view">
+        <field name="name">industrial.breakdown.wizard.form</field>
+        <field name="model">industrial.breakdown.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">The machine is stopped, the alert is raised and a corrective work order is opened.</p>
+                <group>
+                    <group><field name="equipment_id" options="{'no_create': True}"/><field name="failure_mode_id" options="{'no_create': True}"/></group>
+                    <group><field name="date_start"/><field name="is_safety"/></group>
+                </group>
+                <group><field name="description" placeholder="e.g. Abnormal noise, then the spindle stopped"/></group>
+                <footer>
+                    <button name="action_report" type="object" string="Report Breakdown" class="btn-primary" data-hotkey="q"/>
+                    <button special="cancel" string="Discard" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_breakdown_wizard" model="ir.actions.act_window">
+        <field name="name">Report a Breakdown</field>
+        <field name="res_model">industrial.breakdown.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

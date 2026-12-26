@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="industrial_control.StatusStrip">
+        <span class="o_ind_strip" role="img" t-attf-aria-label="Last 24 hours: {{props.segments.filter((s) => s.kind === 'down').length}} breakdown(s)">
+            <span t-foreach="props.segments" t-as="item" t-key="item_index" t-attf-class="o_ind_seg_{{item.kind}}" t-attf-style="left: {{item.left}}%; width: {{item.width}}%" t-attf-title="{{item.from}} - {{item.to}}: {{item.label}}"/>
+        </span>
+    </t>
+    <t t-name="industrial_control.StripLegend">
+        <div class="o_ind_striplegend"><span><i class="o_ind_seg_running"/>Running</span><span><i class="o_ind_seg_stop"/>Setup or waiting</span><span><i class="o_ind_seg_planned"/>Planned stop</span><span><i class="o_ind_seg_down"/>Breakdown</span><span><i style="background: var(--ind-grid)"/>No record</span></div>
+    </t>
+</templates>

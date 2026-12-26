@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_recommendation_tree" model="ir.ui.view"><field name="name">industrial.recommendation.tree</field><field name="model">industrial.recommendation</field>
+        <field name="arch" type="xml"><tree create="0" sample="1"><field name="date"/><field name="kind" widget="badge"/><field name="name"/><field name="action"/><field name="gain" optional="show"/><field name="currency_id" column_invisible="1"/><field name="state" width="100px" widget="badge" decoration-info="state == 'new'" decoration-success="state == 'accepted'"/></tree></field></record>
+    <record id="view_recommendation_form" model="ir.ui.view"><field name="name">industrial.recommendation.form</field><field name="model">industrial.recommendation</field>
+        <field name="arch" type="xml"><form create="0">
+            <header><button name="action_accept" type="object" string="Accept" class="btn-primary" invisible="state != 'new'" groups="industrial_eam.group_maintenance_manager"/><button name="action_dismiss" type="object" string="Dismiss" invisible="state != 'new'" groups="industrial_eam.group_maintenance_manager"/><field name="state" widget="statusbar" statusbar_visible="new,accepted"/></header>
+            <sheet><div class="oe_title"><span class="text-muted"><field name="kind"/></span><h1><field name="name"/></h1></div>
+                <group><group><field name="equipment_id" invisible="not equipment_id"/><field name="workcenter_id" invisible="not workcenter_id"/><field name="product_id" invisible="not product_id"/></group><group><field name="date"/><field name="basis"/><field name="gain" invisible="not gain"/><field name="work_order_id" invisible="not work_order_id"/><field name="currency_id" invisible="1"/></group></group>
+                <group><field name="evidence"/><field name="reason"/><field name="action"/><field name="impact"/><field name="decision_note" readonly="state != 'new'"/></group>
+            </sheet><div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div></form></field></record>
+    <record id="view_recommendation_search" model="ir.ui.view"><field name="name">industrial.recommendation.search</field><field name="model">industrial.recommendation</field>
+        <field name="arch" type="xml"><search><field name="name"/><field name="equipment_id"/><filter name="new" string="New" domain="[('state', '=', 'new')]"/><group><filter name="group_kind" string="Subject" context="{'group_by': 'kind'}"/><filter name="group_state" string="Status" context="{'group_by': 'state'}"/></group></search></field></record>
+    <record id="action_recommendation" model="ir.actions.act_window"><field name="name">Recommendations</field><field name="res_model">industrial.recommendation</field><field name="view_mode">tree,form</field><field name="context">{'search_default_new': 1}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No recommendation</p><p>They are generated from the history of the machines, several times a day.</p></field></record>
+
+    <record id="view_snapshot_tree" model="ir.ui.view"><field name="name">industrial.health.snapshot.tree</field><field name="model">industrial.health.snapshot</field>
+        <field name="arch" type="xml"><tree create="0" edit="0" sample="1"><field name="date"/><field name="equipment_id"/><field name="risk_score"/><field name="risk_level" widget="badge" decoration-danger="risk_level == 'high'" decoration-warning="risk_level == 'medium'" decoration-success="risk_level == 'low'"/><field name="risk_basis" optional="show"/><field name="probability"/><field name="probability_method"/><field name="main_driver"/><field name="mtbf"/><field name="mttr"/><field name="failures"/><field name="condition_share"/><field name="anomaly" optional="hide"/><field name="oee"/><field name="beta" optional="hide"/><field name="eta" optional="hide"/><field name="trend_z" optional="hide"/></tree></field></record>
+    <record id="view_snapshot_graph" model="ir.ui.view"><field name="name">industrial.health.snapshot.graph</field><field name="model">industrial.health.snapshot</field>
+        <field name="arch" type="xml"><graph type="line" sample="1"><field name="date" interval="day"/><field name="equipment_id"/><field name="risk_score" type="measure"/></graph></field></record>
+    <record id="action_snapshot" model="ir.actions.act_window"><field name="name">Machine Health History</field><field name="res_model">industrial.health.snapshot</field><field name="view_mode">tree,graph</field><field name="help" type="html"><p class="o_view_nocontent_smiling_face">No machine health yet</p><p>It is calculated every six hours once the machines have a history.</p></field></record>
+
+    <record id="view_prediction_tree" model="ir.ui.view"><field name="name">industrial.prediction.model.tree</field><field name="model">industrial.prediction.model</field>
+        <field name="arch" type="xml"><tree create="0" sample="1"><field name="name"/><field name="train_rows"/><field name="train_failures"/><field name="test_rows"/><field name="test_failures"/><field name="is_demo"/><field name="active_model"/></tree></field></record>
+    <record id="view_prediction_form" model="ir.ui.view"><field name="name">industrial.prediction.model.form</field><field name="model">industrial.prediction.model</field>
+        <field name="arch" type="xml"><form create="0" edit="0"><sheet>
+            <widget name="web_ribbon" title="In Use" invisible="not active_model"/>
+            <div class="oe_title"><h1><field name="name"/></h1></div>
+            <group><field name="decision"/></group>
+            <group><group><field name="train_rows"/><field name="train_failures"/></group><group><field name="test_rows"/><field name="test_failures"/><field name="split_date"/><field name="is_demo" invisible="1"/><field name="active_model" invisible="1"/></group></group>
+            <group><field name="method"/></group>
+            <separator string="Comparison on the Test Period"/>
+            <field name="score_ids"><tree><field name="name"/><field name="brier"/><field name="log_loss"/><field name="auc"/><field name="precision_top"/></tree></field>
+            <separator string="What Drives the Trained Model"/>
+            <field name="weight_ids"><tree><field name="name"/><field name="weight"/></tree></field>
+            <group><field name="limits"/></group>
+        </sheet></form></field></record>
+    <record id="action_prediction" model="ir.actions.act_window"><field name="name">Prediction Models</field><field name="res_model">industrial.prediction.model</field><field name="view_mode">tree,form</field><field name="help" type="html"><p class="o_view_nocontent_smiling_face">No training yet</p><p>A maintenance manager starts it from the Intelligence menu, after a few weeks of production.</p></field></record>
+    <record id="action_train" model="ir.actions.server"><field name="name">Train the Prediction Model</field><field name="model_id" ref="model_industrial_prediction_model"/><field name="state">code</field><field name="code">action = model.action_train()</field></record>
+    <record id="action_control_center" model="ir.actions.client"><field name="name">Control Center</field><field name="tag">industrial_control.center</field></record>
+    <record id="action_machine" model="ir.actions.client"><field name="name">Machine</field><field name="tag">industrial_control.machine</field></record>
+</odoo>

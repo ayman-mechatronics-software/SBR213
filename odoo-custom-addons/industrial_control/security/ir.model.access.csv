@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_snapshot_viewer,industrial.health.snapshot.viewer,model_industrial_health_snapshot,industrial_oee.group_industrial_viewer,1,0,0,0
+access_prediction_viewer,industrial.prediction.model.viewer,model_industrial_prediction_model,industrial_oee.group_industrial_viewer,1,0,0,0
+access_prediction_score_viewer,industrial.prediction.score.viewer,model_industrial_prediction_score,industrial_oee.group_industrial_viewer,1,0,0,0
+access_prediction_weight_viewer,industrial.prediction.weight.viewer,model_industrial_prediction_weight,industrial_oee.group_industrial_viewer,1,0,0,0
+access_recommendation_viewer,industrial.recommendation.viewer,model_industrial_recommendation,industrial_oee.group_industrial_viewer,1,0,0,0
+access_recommendation_manager,industrial.recommendation.manager,model_industrial_recommendation,industrial_eam.group_maintenance_manager,1,1,0,0

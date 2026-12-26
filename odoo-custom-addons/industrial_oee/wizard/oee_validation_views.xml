@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_oee_validation_form" model="ir.ui.view">
+        <field name="name">oee.validation.form</field>
+        <field name="model">oee.validation</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_validate" type="object" string="Run Validation" class="btn-primary"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,passed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1>Validation against historical data</h1></div>
+                    <group>
+                        <group>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                        </group>
+                        <group invisible="state == 'draft'">
+                            <field name="max_deviation"/>
+                            <field name="prediction_count"/>
+                            <field name="mape" invisible="not prediction_count"/>
+                            <field name="observed_reliability" invisible="not prediction_count"/>
+                        </group>
+                    </group>
+                    <notebook invisible="state == 'draft'">
+                        <page string="KPI Verification" name="kpi">
+                            <p class="text-muted">The module OEE (A x P x Q) is compared with a second calculation made in SQL on the source tables: good pieces x rated cycle time / loading time. Tolerance: 0.1 point.</p>
+                            <field name="kpi_line_ids">
+                                <tree>
+                                    <field name="workcenter_id"/>
+                                    <field name="days"/>
+                                    <field name="availability"/>
+                                    <field name="performance"/>
+                                    <field name="quality"/>
+                                    <field name="engine_oee" decoration-bf="1"/>
+                                    <field name="reference_oee" decoration-bf="1"/>
+                                    <field name="deviation"/>
+                                    <field name="passed"/>
+                                    <field name="native_oee" optional="show"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Failure Backtest" name="backtest">
+                            <p class="text-muted">Each failure is predicted with the MTBF known just before it. The first three failures only build the history.</p>
+                            <field name="failure_line_ids">
+                                <tree>
+                                    <field name="workcenter_id"/>
+                                    <field name="failure_number"/>
+                                    <field name="failure_date"/>
+                                    <field name="description"/>
+                                    <field name="actual_hours"/>
+                                    <field name="predicted_hours" invisible="not predicted_hours"/>
+                                    <field name="error" invisible="not predicted_hours"/>
+                                    <field name="interval_hours" invisible="not predicted_hours"/>
+                                    <field name="avoidable" invisible="not predicted_hours"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_oee_validation" model="ir.actions.act_window">
+        <field name="name">Validation</field>
+        <field name="res_model">oee.validation</field>
+        <field name="view_mode">form</field>
+    </record>
+</odoo>

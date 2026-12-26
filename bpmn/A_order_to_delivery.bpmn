@@ -1,0 +1,465 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_A" targetNamespace="http://industrial-oee/bpmn" name="Order to Delivery - main operational process">
+  <bpmn:collaboration id="Collaboration_A">
+    <bpmn:participant id="Customer" name="Customer" />
+    <bpmn:participant id="Plant" name="Manufacturing company (Odoo 17)" processRef="Process_A" />
+    <bpmn:participant id="Analytics" name="Industrial analytics and maintenance decision (Diagram B)" />
+    <bpmn:messageFlow id="Message_Customer_Start" name="Purchase order" sourceRef="Customer" targetRef="Start" />
+    <bpmn:messageFlow id="Message_End_Customer" name="Goods and delivery slip" sourceRef="End" targetRef="Customer" />
+    <bpmn:messageFlow id="Message_LogTime_Analytics" name="Production events, breakdowns, readings" sourceRef="LogTime" targetRef="Analytics" />
+    <bpmn:messageFlow id="Message_Analytics_ServiceDue" name="Maintenance work order" sourceRef="Analytics" targetRef="ServiceDue" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_A" name="Order to Delivery - main operational process" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_A">
+      <bpmn:lane id="Sales" name="Sales">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CreateSO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ConfirmSO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>InStock</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Logistics" name="Inventory">
+        <bpmn:flowNodeRef>Material</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Procure</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Reserve</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Deliver</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Production" name="Manufacturing and quality">
+        <bpmn:flowNodeRef>GenerateMO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Execute</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>LogTime</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Inspect</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Conform</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Scrap</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Merge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CloseMO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ServiceDue</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Release</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Released</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Order received">
+      <bpmn:outgoing>Flow_Start_CreateSO</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Start_def" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="CreateSO" name="Create sale order">
+      <bpmn:incoming>Flow_Start_CreateSO</bpmn:incoming>
+      <bpmn:outgoing>Flow_CreateSO_ConfirmSO</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="ConfirmSO" name="Confirm sale order">
+      <bpmn:incoming>Flow_CreateSO_ConfirmSO</bpmn:incoming>
+      <bpmn:outgoing>Flow_ConfirmSO_InStock</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOut_ConfirmSO_SO">
+        <bpmn:targetRef>SO</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="InStock" name="Finished goods in stock?">
+      <bpmn:incoming>Flow_ConfirmSO_InStock</bpmn:incoming>
+      <bpmn:outgoing>Flow_InStock_Deliver</bpmn:outgoing>
+      <bpmn:outgoing>Flow_InStock_GenerateMO</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="GenerateMO" name="Generate manufacturing order">
+      <bpmn:incoming>Flow_InStock_GenerateMO</bpmn:incoming>
+      <bpmn:outgoing>Flow_GenerateMO_Material</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Material" name="Raw material available?">
+      <bpmn:incoming>Flow_GenerateMO_Material</bpmn:incoming>
+      <bpmn:outgoing>Flow_Material_Procure</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Material_Reserve</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:subProcess id="Procure" name="Replenish raw material">
+      <bpmn:incoming>Flow_Material_Procure</bpmn:incoming>
+      <bpmn:outgoing>Flow_Procure_Reserve</bpmn:outgoing>
+    </bpmn:subProcess>
+    <bpmn:serviceTask id="Reserve" name="Reserve components">
+      <bpmn:incoming>Flow_Procure_Reserve</bpmn:incoming>
+      <bpmn:incoming>Flow_Material_Reserve</bpmn:incoming>
+      <bpmn:outgoing>Flow_Reserve_Execute</bpmn:outgoing>
+      <bpmn:property id="Reserve_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataIn_Stock_Reserve">
+        <bpmn:sourceRef>Stock</bpmn:sourceRef>
+        <bpmn:targetRef>Reserve_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:subProcess id="Execute" name="Execute work orders">
+      <bpmn:incoming>Flow_Reserve_Execute</bpmn:incoming>
+      <bpmn:outgoing>Flow_Execute_LogTime</bpmn:outgoing>
+    </bpmn:subProcess>
+    <bpmn:userTask id="LogTime" name="Log run time and machine stops">
+      <bpmn:incoming>Flow_Execute_LogTime</bpmn:incoming>
+      <bpmn:outgoing>Flow_LogTime_Inspect</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOut_LogTime_Logs">
+        <bpmn:targetRef>Logs</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Inspect" name="Inspect parts at control points">
+      <bpmn:incoming>Flow_LogTime_Inspect</bpmn:incoming>
+      <bpmn:outgoing>Flow_Inspect_Conform</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Conform" name="Parts conform?">
+      <bpmn:incoming>Flow_Inspect_Conform</bpmn:incoming>
+      <bpmn:outgoing>Flow_Conform_Merge</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Conform_Scrap</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Scrap" name="Non-conformity: scrap or rework">
+      <bpmn:incoming>Flow_Conform_Scrap</bpmn:incoming>
+      <bpmn:outgoing>Flow_Scrap_Merge</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOut_Scrap_Logs">
+        <bpmn:targetRef>Logs</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Merge" name="">
+      <bpmn:incoming>Flow_Conform_Merge</bpmn:incoming>
+      <bpmn:incoming>Flow_Scrap_Merge</bpmn:incoming>
+      <bpmn:outgoing>Flow_Merge_CloseMO</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="CloseMO" name="Close manufacturing order">
+      <bpmn:incoming>Flow_Merge_CloseMO</bpmn:incoming>
+      <bpmn:outgoing>Flow_CloseMO_Deliver</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOut_CloseMO_Stock">
+        <bpmn:targetRef>Stock</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Deliver" name="Validate delivery">
+      <bpmn:incoming>Flow_InStock_Deliver</bpmn:incoming>
+      <bpmn:incoming>Flow_CloseMO_Deliver</bpmn:incoming>
+      <bpmn:outgoing>Flow_Deliver_End</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End" name="Order delivered">
+      <bpmn:incoming>Flow_Deliver_End</bpmn:incoming>
+      <bpmn:messageEventDefinition id="End_def" />
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent id="ServiceDue" name="Maintenance work order received" attachedToRef="Execute" cancelActivity="false">
+      <bpmn:outgoing>Flow_ServiceDue_Release</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="ServiceDue_def" />
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="Release" name="Release machine for maintenance">
+      <bpmn:incoming>Flow_ServiceDue_Release</bpmn:incoming>
+      <bpmn:outgoing>Flow_Release_Released</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="Released" name="Machine released">
+      <bpmn:incoming>Flow_Release_Released</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataObjectReference id="SO" name="Sale order (sale.order)" dataObjectRef="SO_obj" />
+    <bpmn:dataObject id="SO_obj" />
+    <bpmn:dataObjectReference id="Logs" name="Time logs, quantities, defects" dataObjectRef="Logs_obj" />
+    <bpmn:dataObject id="Logs_obj" />
+    <bpmn:dataStoreReference id="Stock" name="Stock (stock.quant)" />
+    <bpmn:sequenceFlow id="Flow_Start_CreateSO" sourceRef="Start" targetRef="CreateSO" />
+    <bpmn:sequenceFlow id="Flow_CreateSO_ConfirmSO" sourceRef="CreateSO" targetRef="ConfirmSO" />
+    <bpmn:sequenceFlow id="Flow_ConfirmSO_InStock" sourceRef="ConfirmSO" targetRef="InStock" />
+    <bpmn:sequenceFlow id="Flow_InStock_Deliver" sourceRef="InStock" targetRef="Deliver" name="Yes" />
+    <bpmn:sequenceFlow id="Flow_InStock_GenerateMO" sourceRef="InStock" targetRef="GenerateMO" name="No" />
+    <bpmn:sequenceFlow id="Flow_GenerateMO_Material" sourceRef="GenerateMO" targetRef="Material" />
+    <bpmn:sequenceFlow id="Flow_Material_Procure" sourceRef="Material" targetRef="Procure" name="No" />
+    <bpmn:sequenceFlow id="Flow_Procure_Reserve" sourceRef="Procure" targetRef="Reserve" />
+    <bpmn:sequenceFlow id="Flow_Material_Reserve" sourceRef="Material" targetRef="Reserve" name="Yes" />
+    <bpmn:sequenceFlow id="Flow_Reserve_Execute" sourceRef="Reserve" targetRef="Execute" />
+    <bpmn:sequenceFlow id="Flow_Execute_LogTime" sourceRef="Execute" targetRef="LogTime" />
+    <bpmn:sequenceFlow id="Flow_LogTime_Inspect" sourceRef="LogTime" targetRef="Inspect" />
+    <bpmn:sequenceFlow id="Flow_Inspect_Conform" sourceRef="Inspect" targetRef="Conform" />
+    <bpmn:sequenceFlow id="Flow_Conform_Merge" sourceRef="Conform" targetRef="Merge" name="Yes" />
+    <bpmn:sequenceFlow id="Flow_Conform_Scrap" sourceRef="Conform" targetRef="Scrap" name="No" />
+    <bpmn:sequenceFlow id="Flow_Scrap_Merge" sourceRef="Scrap" targetRef="Merge" />
+    <bpmn:sequenceFlow id="Flow_Merge_CloseMO" sourceRef="Merge" targetRef="CloseMO" />
+    <bpmn:sequenceFlow id="Flow_CloseMO_Deliver" sourceRef="CloseMO" targetRef="Deliver" />
+    <bpmn:sequenceFlow id="Flow_Deliver_End" sourceRef="Deliver" targetRef="End" />
+    <bpmn:sequenceFlow id="Flow_ServiceDue_Release" sourceRef="ServiceDue" targetRef="Release" />
+    <bpmn:sequenceFlow id="Flow_Release_Released" sourceRef="Release" targetRef="Released" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_A" name="Order to Delivery - main operational process">
+    <bpmndi:BPMNPlane id="Plane_A" bpmnElement="Collaboration_A">
+      <bpmndi:BPMNShape id="Customer_di" bpmnElement="Customer" isHorizontal="true">
+        <dc:Bounds x="40" y="0" width="1660" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Plant_di" bpmnElement="Plant" isHorizontal="true">
+        <dc:Bounds x="40" y="90" width="1660" height="750" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sales_di" bpmnElement="Sales" isHorizontal="true">
+        <dc:Bounds x="70" y="90" width="1630" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Logistics_di" bpmnElement="Logistics" isHorizontal="true">
+        <dc:Bounds x="70" y="300" width="1630" height="190" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Production_di" bpmnElement="Production" isHorizontal="true">
+        <dc:Bounds x="70" y="490" width="1630" height="350" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Analytics_di" bpmnElement="Analytics" isHorizontal="true">
+        <dc:Bounds x="40" y="900" width="1660" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="132" y="207" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="90" y="247" width="120" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CreateSO_di" bpmnElement="CreateSO">
+        <dc:Bounds x="195" y="185" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ConfirmSO_di" bpmnElement="ConfirmSO">
+        <dc:Bounds x="365" y="185" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="InStock_di" bpmnElement="InStock" isMarkerVisible="true">
+        <dc:Bounds x="575" y="200" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="630" y="232" width="150" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GenerateMO_di" bpmnElement="GenerateMO">
+        <dc:Bounds x="365" y="540" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Material_di" bpmnElement="Material" isMarkerVisible="true">
+        <dc:Bounds x="555" y="355" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="520" y="325" width="120" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Procure_di" bpmnElement="Procure" isExpanded="false">
+        <dc:Bounds x="665" y="340" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reserve_di" bpmnElement="Reserve">
+        <dc:Bounds x="835" y="340" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Execute_di" bpmnElement="Execute" isExpanded="false">
+        <dc:Bounds x="835" y="540" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LogTime_di" bpmnElement="LogTime">
+        <dc:Bounds x="995" y="540" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Inspect_di" bpmnElement="Inspect">
+        <dc:Bounds x="1155" y="540" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Conform_di" bpmnElement="Conform" isMarkerVisible="true">
+        <dc:Bounds x="1325" y="555" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1290" y="527" width="120" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Scrap_di" bpmnElement="Scrap">
+        <dc:Bounds x="1285" y="660" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Merge_di" bpmnElement="Merge" isMarkerVisible="true">
+        <dc:Bounds x="1425" y="555" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CloseMO_di" bpmnElement="CloseMO">
+        <dc:Bounds x="1515" y="540" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Deliver_di" bpmnElement="Deliver">
+        <dc:Bounds x="1515" y="340" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_di" bpmnElement="End">
+        <dc:Bounds x="1562" y="207" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1602" y="217" width="95" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ServiceDue_di" bpmnElement="ServiceDue">
+        <dc:Bounds x="839" y="602" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="880" y="637" width="110" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Release_di" bpmnElement="Release">
+        <dc:Bounds x="665" y="700" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Released_di" bpmnElement="Released">
+        <dc:Bounds x="542" y="722" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="500" y="762" width="120" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SO_di" bpmnElement="SO">
+        <dc:Bounds x="582" y="105" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="535" y="158" width="130" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Logs_di" bpmnElement="Logs">
+        <dc:Bounds x="1042" y="720" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="995" y="773" width="130" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Stock_di" bpmnElement="Stock">
+        <dc:Bounds x="1160" y="350" width="60" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1125" y="331" width="130" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Start_CreateSO_di" bpmnElement="Flow_Start_CreateSO">
+        <di:waypoint x="168" y="225" />
+        <di:waypoint x="195" y="225" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CreateSO_ConfirmSO_di" bpmnElement="Flow_CreateSO_ConfirmSO">
+        <di:waypoint x="325" y="225" />
+        <di:waypoint x="365" y="225" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ConfirmSO_InStock_di" bpmnElement="Flow_ConfirmSO_InStock">
+        <di:waypoint x="495" y="225" />
+        <di:waypoint x="575" y="225" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_InStock_Deliver_di" bpmnElement="Flow_InStock_Deliver">
+        <di:waypoint x="625" y="225" />
+        <di:waypoint x="1460" y="225" />
+        <di:waypoint x="1460" y="380" />
+        <di:waypoint x="1515" y="380" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="629" y="207" width="90" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_InStock_GenerateMO_di" bpmnElement="Flow_InStock_GenerateMO">
+        <di:waypoint x="600" y="250" />
+        <di:waypoint x="600" y="312" />
+        <di:waypoint x="430" y="312" />
+        <di:waypoint x="430" y="540" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="606" y="254" width="110" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GenerateMO_Material_di" bpmnElement="Flow_GenerateMO_Material">
+        <di:waypoint x="495" y="580" />
+        <di:waypoint x="520" y="580" />
+        <di:waypoint x="520" y="380" />
+        <di:waypoint x="555" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Material_Procure_di" bpmnElement="Flow_Material_Procure">
+        <di:waypoint x="605" y="380" />
+        <di:waypoint x="665" y="380" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="609" y="362" width="90" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Procure_Reserve_di" bpmnElement="Flow_Procure_Reserve">
+        <di:waypoint x="795" y="380" />
+        <di:waypoint x="835" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Material_Reserve_di" bpmnElement="Flow_Material_Reserve">
+        <di:waypoint x="580" y="405" />
+        <di:waypoint x="580" y="455" />
+        <di:waypoint x="900" y="455" />
+        <di:waypoint x="900" y="420" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="620" y="438" width="40" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Reserve_Execute_di" bpmnElement="Flow_Reserve_Execute">
+        <di:waypoint x="965" y="380" />
+        <di:waypoint x="985" y="380" />
+        <di:waypoint x="985" y="505" />
+        <di:waypoint x="900" y="505" />
+        <di:waypoint x="900" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Execute_LogTime_di" bpmnElement="Flow_Execute_LogTime">
+        <di:waypoint x="965" y="580" />
+        <di:waypoint x="995" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LogTime_Inspect_di" bpmnElement="Flow_LogTime_Inspect">
+        <di:waypoint x="1125" y="580" />
+        <di:waypoint x="1155" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Inspect_Conform_di" bpmnElement="Flow_Inspect_Conform">
+        <di:waypoint x="1285" y="580" />
+        <di:waypoint x="1325" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Conform_Merge_di" bpmnElement="Flow_Conform_Merge">
+        <di:waypoint x="1375" y="580" />
+        <di:waypoint x="1425" y="580" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1379" y="562" width="90" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Conform_Scrap_di" bpmnElement="Flow_Conform_Scrap">
+        <di:waypoint x="1350" y="605" />
+        <di:waypoint x="1350" y="660" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1356" y="609" width="110" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Scrap_Merge_di" bpmnElement="Flow_Scrap_Merge">
+        <di:waypoint x="1415" y="700" />
+        <di:waypoint x="1450" y="700" />
+        <di:waypoint x="1450" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Merge_CloseMO_di" bpmnElement="Flow_Merge_CloseMO">
+        <di:waypoint x="1475" y="580" />
+        <di:waypoint x="1515" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CloseMO_Deliver_di" bpmnElement="Flow_CloseMO_Deliver">
+        <di:waypoint x="1580" y="540" />
+        <di:waypoint x="1580" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Deliver_End_di" bpmnElement="Flow_Deliver_End">
+        <di:waypoint x="1580" y="340" />
+        <di:waypoint x="1580" y="243" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ServiceDue_Release_di" bpmnElement="Flow_ServiceDue_Release">
+        <di:waypoint x="857" y="638" />
+        <di:waypoint x="857" y="740" />
+        <di:waypoint x="795" y="740" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Release_Released_di" bpmnElement="Flow_Release_Released">
+        <di:waypoint x="665" y="740" />
+        <di:waypoint x="578" y="740" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOut_ConfirmSO_SO_di" bpmnElement="DataOut_ConfirmSO_SO">
+        <di:waypoint x="430" y="185" />
+        <di:waypoint x="430" y="130" />
+        <di:waypoint x="582" y="130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOut_LogTime_Logs_di" bpmnElement="DataOut_LogTime_Logs">
+        <di:waypoint x="1060" y="620" />
+        <di:waypoint x="1060" y="720" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOut_Scrap_Logs_di" bpmnElement="DataOut_Scrap_Logs">
+        <di:waypoint x="1350" y="740" />
+        <di:waypoint x="1350" y="770" />
+        <di:waypoint x="1110" y="770" />
+        <di:waypoint x="1110" y="745" />
+        <di:waypoint x="1078" y="745" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataIn_Stock_Reserve_di" bpmnElement="DataIn_Stock_Reserve">
+        <di:waypoint x="1160" y="375" />
+        <di:waypoint x="1000" y="375" />
+        <di:waypoint x="1000" y="380" />
+        <di:waypoint x="965" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOut_CloseMO_Stock_di" bpmnElement="DataOut_CloseMO_Stock">
+        <di:waypoint x="1580" y="540" />
+        <di:waypoint x="1580" y="510" />
+        <di:waypoint x="1190" y="510" />
+        <di:waypoint x="1190" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_Customer_Start_di" bpmnElement="Message_Customer_Start">
+        <di:waypoint x="150" y="50" />
+        <di:waypoint x="150" y="207" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="158" y="62" width="100" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_End_Customer_di" bpmnElement="Message_End_Customer">
+        <di:waypoint x="1580" y="207" />
+        <di:waypoint x="1580" y="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1588" y="58" width="100" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_LogTime_Analytics_di" bpmnElement="Message_LogTime_Analytics">
+        <di:waypoint x="1110" y="620" />
+        <di:waypoint x="1110" y="660" />
+        <di:waypoint x="1150" y="660" />
+        <di:waypoint x="1150" y="900" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1158" y="865" width="230" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_Analytics_ServiceDue_di" bpmnElement="Message_Analytics_ServiceDue">
+        <di:waypoint x="820" y="900" />
+        <di:waypoint x="820" y="620" />
+        <di:waypoint x="839" y="620" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="828" y="870" width="150" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

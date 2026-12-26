@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_equipment_form_eam" model="ir.ui.view">
+        <field name="name">maintenance.equipment.form.eam</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_form"/>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <header>
+                    <button name="action_report_breakdown" type="object" string="Report Breakdown" class="btn-primary" invisible="not workcenter_id or operational_state in ('down', 'out')" groups="industrial_eam.group_technician,industrial_oee.group_oee_user"/>
+                    <field name="lifecycle_state" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_work_orders" type="object" class="oe_stat_button" icon="fa-clipboard"><field name="open_order_count" string="Open Orders" widget="statinfo"/></button>
+                <button name="action_view_alerts" type="object" class="oe_stat_button" icon="fa-bell"><field name="active_alert_count" string="Alerts" widget="statinfo"/></button>
+                <button name="action_view_performance" type="object" class="oe_stat_button" icon="fa-line-chart" string="Performance" invisible="not workcenter_id"/>
+                <button name="action_view_readings" type="object" class="oe_stat_button" icon="fa-heartbeat" string="Readings" invisible="not point_ids"/>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="after">
+                <div class="mb-3 d-flex gap-2">
+                    <field name="operational_state" widget="badge" class="oe_inline" decoration-success="operational_state == 'running'" decoration-danger="operational_state == 'down'" decoration-warning="operational_state == 'maintenance'"/>
+                    <field name="criticality" widget="badge" class="oe_inline" decoration-danger="criticality == 'a'" decoration-warning="criticality == 'b'"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='category_id']" position="before">
+                <field name="asset_code"/>
+                <field name="parent_id"/>
+                <field name="line_id" invisible="not line_id"/>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="before"><field name="manufacturer"/></xpath>
+            <xpath expr="//field[@name='effective_date']" position="before"><field name="installation_date"/></xpath>
+            <xpath expr="//field[@name='effective_date']" position="attributes"><attribute name="string">Acquisition Date</attribute></xpath>
+            <xpath expr="//field[@name='warranty_date']" position="after"><field name="expected_life_years"/><field name="age_years"/></xpath>
+            <xpath expr="//page[@name='product_information']" position="attributes"><attribute name="string">Identity and Technical Data</attribute></xpath>
+            <xpath expr="//page[@name='product_information']" position="inside">
+                <field name="spec_ids"><tree editable="bottom"><field name="sequence" widget="handle"/><field name="name"/><field name="value"/><field name="unit"/></tree></field>
+            </xpath>
+            <xpath expr="//page[@name='maintenance']//group[@name='statistics']" position="attributes"><attribute name="invisible">workcenter_id</attribute></xpath>
+            <xpath expr="//page[@name='maintenance']" position="inside">
+                <group><group><field name="maintenance_cost_12m"/></group></group>
+                <separator string="Maintenance Plans"/>
+                <field name="plan_ids" readonly="1"><tree><field name="name"/><field name="trigger"/><field name="next_date"/><field name="run_hours"/><field name="last_done"/></tree></field>
+                <separator string="Maintenance History"/>
+                <field name="work_order_ids" readonly="1"><tree default_order="planned_start desc" limit="20"><field name="name"/><field name="title"/><field name="order_type"/><field name="failure_mode_id"/><field name="finished_at"/><field name="downtime_hours" widget="float_time"/><field name="maintenance_cost" sum="Total"/><field name="state"/></tree></field>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Criticality" name="criticality">
+                    <group>
+                        <group><field name="crit_safety"/><field name="crit_production"/><field name="crit_quality"/><field name="crit_cost"/></group>
+                        <group><field name="criticality_score"/><div colspan="2" class="text-muted">Weights: safety 30 %, production 35 %, quality 20 %, cost 15 %. A severe safety impact always gives class A.</div></group>
+                    </group>
+                </page>
+                <page string="Spare Parts" name="spare_parts">
+                    <field name="part_ids"><tree editable="bottom" decoration-danger="spare_state == 'out'" decoration-warning="spare_state == 'low'"><field name="product_id"/><field name="position"/><field name="quantity"/><field name="is_critical"/><field name="spare_free_qty"/><field name="spare_min_qty"/><field name="spare_state" widget="badge"/></tree></field>
+                </page>
+                <page string="Condition" name="condition">
+                    <field name="point_ids"><tree><field name="name"/><field name="last_value"/><field name="unit"/><field name="warning_limit"/><field name="critical_limit"/><field name="last_date"/><field name="state" widget="badge" decoration-success="state == 'normal'" decoration-warning="state == 'warning'" decoration-danger="state == 'critical'"/></tree></field>
+                </page>
+                <page string="Structure and Documents" name="structure">
+                    <field name="child_ids" readonly="1"><tree><field name="asset_code"/><field name="name"/><field name="criticality"/></tree></field>
+                    <separator string="Technical Documents"/>
+                    <field name="document_ids" widget="many2many_binary"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_equipment_tree_eam" model="ir.ui.view">
+        <field name="name">maintenance.equipment.tree.eam</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree sample="1"><field name="asset_code"/><field name="name"/><field name="line_id"/><field name="workcenter_id" optional="hide"/><field name="parent_id" optional="hide"/>
+                <field name="criticality" widget="badge" decoration-danger="criticality == 'a'" decoration-warning="criticality == 'b'"/>
+                <field name="operational_state" widget="badge" decoration-success="operational_state == 'running'" decoration-danger="operational_state == 'down'" decoration-warning="operational_state == 'maintenance'"/>
+                <field name="rolling_oee" string="Rolling OEE (%)" optional="show"/><field name="mtbf_hours" optional="show"/><field name="mttr_hours" optional="hide"/>
+                <field name="open_order_count" string="Open Orders"/><field name="active_alert_count" string="Alerts"/><field name="maintenance_cost_12m" optional="show"/><field name="lifecycle_state" optional="hide"/></tree>
+        </field>
+    </record>
+    <record id="view_equipment_search_eam" model="ir.ui.view">
+        <field name="name">maintenance.equipment.search.eam</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search><field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('asset_code', 'ilike', self), ('serial_no', 'ilike', self)]"/><field name="line_id"/>
+                <filter name="machines" string="Machines" domain="[('workcenter_id', '!=', False)]"/>
+                <filter name="critical" string="Class A" domain="[('criticality', '=', 'a')]"/>
+                <filter name="ageing" string="End of Life" domain="[('lifecycle_state', '=', 'ageing')]"/>
+                <group><filter name="group_line" string="Production Line" context="{'group_by': 'line_id'}"/><filter name="group_criticality" string="Criticality" context="{'group_by': 'criticality'}"/><filter name="group_parent" string="Parent Equipment" context="{'group_by': 'parent_id'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="action_equipment_eam" model="ir.actions.act_window">
+        <field name="name">Equipment Register</field>
+        <field name="res_model">maintenance.equipment</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_equipment_search_eam"/>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'tree', 'view_id': ref('view_equipment_tree_eam')}), (0, 0, {'view_mode': 'form', 'view_id': ref('maintenance.hr_equipment_view_form')})]"/>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No equipment</p><p>Register the machines and link each one to its work center.</p></field>
+    </record>
+    <record id="view_team_form_eam" model="ir.ui.view">
+        <field name="name">maintenance.team.form.eam</field>
+        <field name="model">maintenance.team</field>
+        <field name="inherit_id" ref="maintenance.maintenance_team_view_form"/>
+        <field name="arch" type="xml"><xpath expr="//field[@name='member_ids']" position="after"><field name="hourly_cost"/></xpath></field>
+    </record>
+</odoo>

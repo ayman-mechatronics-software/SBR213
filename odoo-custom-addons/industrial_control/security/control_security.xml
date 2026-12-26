@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_industrial_admin" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="category_id" ref="industrial_oee.module_category_industrial"/>
+        <field name="implied_ids" eval="[(4, ref('industrial_oee.group_oee_manager')), (4, ref('industrial_eam.group_maintenance_manager')), (4, ref('industrial_eam.group_inventory_manager')), (4, ref('industrial_quality.group_quality_manager'))]"/>
+        <field name="users" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        <field name="comment">Every role of the platform. User accounts and technical settings stay with the Odoo administrator.</field>
+    </record>
+    <data noupdate="1">
+        <record id="snapshot_company_rule" model="ir.rule"><field name="name">Machine health: multi-company</field><field name="model_id" ref="model_industrial_health_snapshot"/><field name="domain_force">[('company_id', 'in', company_ids)]</field></record>
+        <record id="recommendation_company_rule" model="ir.rule"><field name="name">Recommendation: multi-company</field><field name="model_id" ref="model_industrial_recommendation"/><field name="domain_force">[('company_id', 'in', company_ids)]</field></record>
+        <record id="prediction_company_rule" model="ir.rule"><field name="name">Prediction model: multi-company</field><field name="model_id" ref="model_industrial_prediction_model"/><field name="domain_force">[('company_id', 'in', company_ids)]</field></record>
+    </data>
+</odoo>

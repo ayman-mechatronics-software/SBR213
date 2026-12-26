@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_oee_compute_wizard_form" model="ir.ui.view">
+        <field name="name">oee.compute.wizard.form</field>
+        <field name="model">oee.compute.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">Computes the daily OEE from work orders, time logs, calendars and scrap orders. Existing days are refreshed.</p>
+                <group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                    </group>
+                    <group>
+                        <field name="workcenter_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="All work centers"/>
+                        <field name="evaluate_alerts"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_compute" type="object" string="Run Analysis" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_oee_compute_wizard" model="ir.actions.act_window">
+        <field name="name">Run the OEE Analysis</field>
+        <field name="res_model">oee.compute.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>
