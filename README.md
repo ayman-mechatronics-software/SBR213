@@ -27,13 +27,21 @@ SBR213 is an industrial software platform: six modules that extend Odoo 17 Commu
 
 ### University project
 
-SBR213 is the project of a two-student team, in the 5th year of Industrial Engineering and Mechatronics.
+SBR213 is a university project in the 5th year of Industrial Engineering and Mechatronics.
 
 | | |
 |---|---|
-| Team | **BENSABER Ayman Salah Elddine** and **FOUAD Izerouken** |
 | Module | Methods and Tools for Integrated Engineering (MTIE) |
 | Institution | ENSTA, École Nationale Supérieure de Technologie Avancée |
+
+## Project Team
+
+SBR213 is an academic project carried out by a group of four students:
+
+- **Bensaber Ayman**
+- **Fouad Izerouken**
+- **Ishek Benfiala**
+- **Makhlouf Abdelkarim**
 
 ## Project Objectives
 
